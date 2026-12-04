@@ -346,7 +346,7 @@ export default function Eae({ gh }: { gh: Gh }) {
             <h2 className="case__h display chars" aria-label="Cortex">{split("Cortex")}</h2>
             <p className="case__lede serif rv">{cortex.tagline}</p>
             <div className="case__stats rv">
-              {[["~USD 156", "V3 PARTS COST"], ["13 TOPS", "EDGE COMPUTE"], ["1 YEAR", "SAVH SESSIONS"], ["97.7%", "V3 INTENT ROUTING"], ["Merit", "TKKYIA 2026"]].map(([v, k]) => <div key={k}><strong className="display">{v}</strong><span className="mono">{k}</span></div>)}
+              {[["~USD 156", "V3 PARTS COST"], ["USD 400–500", "V4 BUILD COST"], ["~0.6 s", "V4 FIRST SOUND"], ["1 YEAR", "SAVH SESSIONS"], ["97.7%", "V3 INTENT ROUTING"], ["Merit", "TKKYIA 2026"]].map(([v, k]) => <div key={k}><strong className="display">{v}</strong><span className="mono">{k}</span></div>)}
             </div>
           </div>
 

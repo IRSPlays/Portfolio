@@ -331,6 +331,7 @@ html.eae-xhair .xh { display: block; }
 .bar { display: block; height: 16px; width: calc(var(--v) * 100%); min-width: 6px; transform-origin: left; border: 1.5px solid var(--ink); }
 .bar--slow { background: repeating-linear-gradient(135deg, var(--red) 0 6px, #e8798d 6px 12px); }
 .bar--fast { background: var(--bp); }
+.bar--mid { background: #5fd39b; }
 .speed__row b, .cost__bars b { font-size: 22px; letter-spacing: -0.03em; }
 .speed__x { font-size: 11px; } .speed__x b { font: 800 26px var(--f-display); color: var(--bp); letter-spacing: -0.03em; margin-right: 6px; }
 .nums ul { list-style: none; margin: 0; padding: 0; display: grid; }

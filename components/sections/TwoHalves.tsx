@@ -103,7 +103,7 @@ export default function TwoHalves() {
           {[
             ["34+", "public repos"],
             ["187M", "params, one GPU"],
-            ["$186", "Cortex BOM"],
+            ["~0.6s", "Cortex V4 reply"],
             ["1 yr", "SAVH field sessions"],
             ["14", "official moods"],
           ].map(([v, k], i) => (

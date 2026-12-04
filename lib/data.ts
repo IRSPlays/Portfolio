@@ -48,7 +48,7 @@ export const PROJECTS: Project[] = [
     name: "Asirive Cortex",
     tagline: "Spoken navigation, built around the white cane, not against it.",
     blurb:
-      "A $186 hybrid edge-server wearable for blind and partially sighted cane users. Local Hailo-8L vision on a Raspberry Pi 5 turns the street into a spoken conversation. Co-designed across a year of field sessions with SAVH; V3 won the Tan Kah Kee Young Inventors' Award.",
+      "Smart glasses and a hip-worn computer for blind and low-vision cane users in Singapore, used with the white cane, not instead of it. V4 thinks on the device with our own inference engine, Cortex-EmbD, starts speaking about 0.6 s after you stop, and works offline with a full Singapore map. Co-designed across a year of field sessions with SAVH; V3 won a Merit at the Tan Kah Kee Young Inventors' Award.",
     year: "2025—now",
     status: ["FIELD TESTED", "AWARD", "IN DEV"],
     kind: ["hardware", "ai"],
@@ -57,8 +57,8 @@ export const PROJECTS: Project[] = [
     live: "https://www.asirive.com/cortex",
     image: "/art/real/cortex-standalone.webp",
     stats: [
-      { k: "BOM", v: "$186" },
-      { k: "EDGE COMPUTE", v: "13 TOPS" },
+      { k: "FIRST SOUND", v: "~0.6 s" },
+      { k: "V4 BUILD COST", v: "USD 400–500" },
       { k: "SAVH SESSIONS", v: "1 YEAR" },
     ],
     tier: 1,
@@ -288,7 +288,7 @@ export const CORTEX_VERSIONS = [
   { v: "V1", hw: "first build · ESP32-CAM", note: "Spatial 3D audio everywhere, one camera, an alert for every obstacle. Failed the test: too noisy, too distracting.", status: "RETIRED" },
   { v: "V2", hw: "rebuilt around the cane", note: "One clear voice, cane-aware alerts, dual camera + ToF laser depth. SAVH: “finally, something we can live with.”", status: "RETIRED" },
   { v: "V3", hw: "field-ready · Pi 5 + Hailo-8L", note: "Indoor/outdoor auto-switching, live bus navigation end to end, lighter and open-ear. Won TKKYIA 2026 Merit.", status: "AWARD" },
-  { v: "V4", hw: "next build · v4 branch", note: "The next round of listening.", status: "IN DEV" },
+  { v: "V4", hw: "on-device brain · alpha", note: "Rebuilt from scratch: our own engine runs the AI on the box, first sound in ~0.6 s, offline Singapore map, safety on its own core.", status: "IN DEV" },
 ];
 
 export const GRAVEYARD = [

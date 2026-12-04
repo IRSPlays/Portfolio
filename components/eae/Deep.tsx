@@ -126,9 +126,10 @@ export function CortexDeep() {
           <h3 className="display">Assistive tech shouldn&apos;t cost a month&apos;s salary.</h3>
           <div className="cost__bars">
             <div><span className="mono">Cortex V3 prototype parts</span><i className="bar bar--fast" style={{ ["--v" as string]: 156 / 2500 }} /><b className="display" data-count="156" data-prefix="USD ">USD 156</b></div>
+            <div><span className="mono">Cortex V4 build (on-device brain)</span><i className="bar bar--mid" style={{ ["--v" as string]: 500 / 2500 }} /><b className="display">USD 400–500</b></div>
             <div><span className="mono">commercial alternatives</span><i className="bar bar--slow" style={{ ["--v" as string]: 1 }} /><b className="display" data-count="2500" data-prefix="USD " data-suffix="+">USD 2,500+</b></div>
           </div>
-          <p className="mono cost__src">V3 figures, measured on V3 hardware · V3 also routed spoken requests to the right action 97.7% of the time</p>
+          <p className="mono cost__src">V4 costs more because the whole brain moved onto the device, and is still at least 5× cheaper than the alternatives · V3 routed spoken requests to the right action 97.7% of the time</p>
         </section>
         <section className="priv rv">
           <span className="mono deep__k">privacy</span>
