@@ -634,6 +634,7 @@ html.cypher-mode { --ink: #08241b; --ink-2: #0c2f24; --mint: #ffd66b; }
 .foot__row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 26px 0 30px; font-size: 10px; color: var(--paper-faint); }
 .foot__top { padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--line-2); font-size: 10px; color: var(--paper); transition: border-color 0.3s, color 0.3s; }
 .foot__top:hover { border-color: var(--mint); color: var(--mint); }
+.foot__btns { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 800px) {
   .fp { grid-template-columns: 1fr; grid-template-areas: "dock" "copy" "word"; }
   .fp__dock { margin-top: 0; margin-bottom: 22px; gap: 18px; }

@@ -3,7 +3,6 @@ import { Bricolage_Grotesque, Instrument_Serif, JetBrains_Mono, Gochi_Hand } fro
 import "./base.css";
 import "./sections.css";
 import "./cyph.css";
-import Shell from "@/components/Shell";
 import { SITE, SITE_URL } from "@/lib/site";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], axes: ["wdth", "opsz"], variable: "--font-display", display: "swap" });
@@ -64,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable} ${hand.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-        <Shell>{children}</Shell>
+        {children}
       </body>
     </html>
   );

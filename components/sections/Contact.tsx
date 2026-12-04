@@ -80,7 +80,10 @@ export default function Contact() {
         </div>
         <div className="foot__row mono">
           <span>© {new Date().getFullYear()} haziq shah · cypher is a fox, not a trademark</span>
-          <button className="foot__top mono" onClick={() => scrollToId("top")}>back to the sky ↑</button>
+          <span className="foot__btns">
+            <a className="foot__top mono" href="/connect">all links ↗</a>
+            <button className="foot__top mono" onClick={() => scrollToId("top")}>back to the sky ↑</button>
+          </span>
         </div>
       </footer>
     </section>

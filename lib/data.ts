@@ -325,6 +325,7 @@ export const LINKS = [
   { label: "Instagram", handle: "@asircypher", href: "https://www.instagram.com/asircypher/" },
   { label: "YouTube", handle: "@AsirCypher", href: "https://www.youtube.com/@AsirCypher" },
   { label: "TikTok", handle: "@asircypher", href: "https://www.tiktok.com/@asircypher" },
+  { label: "VRChat", handle: "AsirCypher", href: "https://vrchat.com/home/search/AsirCypher" },
   { label: "HackerOne", handle: "irsplays", href: "https://hackerone.com/irsplays" },
 ];
 
