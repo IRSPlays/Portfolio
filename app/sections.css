@@ -9,6 +9,8 @@
 .boot__ring { overflow: visible; }
 .boot__ring circle { fill: none; }
 .boot__ring { width: clamp(240px, 30vw, 330px); height: auto; aspect-ratio: 1; }
+.boot__mark { position: absolute; left: 50%; top: calc(100% + clamp(18px, 3vh, 32px)); width: clamp(170px, 18vw, 240px); height: auto; translate: -50% 0; user-select: none; pointer-events: none; animation: bootMark 0.8s 0.3s var(--ease-out) both; }
+@keyframes bootMark { from { opacity: 0; translate: -50% 10px; } }
 .boot__chibi { position: absolute; inset: 0; margin: auto; width: 74%; height: 74%; object-fit: contain; user-select: none; pointer-events: none; will-change: transform; }
 .boot__pct { position: absolute; left: var(--gutter); bottom: 6vh; font-size: clamp(80px, 16vw, 240px); color: var(--paper); opacity: 0.08; }
 .boot__text { position: absolute; top: 6vh; left: 50%; transform: translateX(-50%); color: var(--paper-faint); }
@@ -630,7 +632,9 @@ html.cypher-mode { --ink: #08241b; --ink-2: #0c2f24; --mint: #ffd66b; }
 .fp__plate strong { font-size: 26px; letter-spacing: -0.04em; line-height: 1; }
 .fp__plate span { font-size: 9px; letter-spacing: 0.12em; color: var(--mint); }
 /* wordmark sits on the panel's bottom edge and is cropped by it */
-.fp__word { grid-area: word; margin-top: clamp(16px, 2vw, 30px); overflow: hidden; height: 0.62em; font-size: clamp(80px, 17.5vw, 300px); font-weight: 800; line-height: 0.8; letter-spacing: -0.06em; color: var(--ink); font-variation-settings: "wdth" 100; white-space: nowrap; user-select: none; }
+/* the Cypher wordmark, cropped by the panel's bottom edge */
+.fp__word { grid-area: word; margin-top: clamp(16px, 2vw, 30px); overflow: hidden; aspect-ratio: 409 / 88; color: var(--ink); user-select: none; }
+.fp__word .cmark { width: 100%; }
 .foot__row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 26px 0 30px; font-size: 10px; color: var(--paper-faint); }
 .foot__top { padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--line-2); font-size: 10px; color: var(--paper); transition: border-color 0.3s, color 0.3s; }
 .foot__top:hover { border-color: var(--mint); color: var(--mint); }
@@ -639,7 +643,6 @@ html.cypher-mode { --ink: #08241b; --ink-2: #0c2f24; --mint: #ffd66b; }
   .fp { grid-template-columns: 1fr; grid-template-areas: "dock" "copy" "word"; }
   .fp__dock { margin-top: 0; margin-bottom: 22px; gap: 18px; }
   .foot__pad { width: 170px; }
-  .fp__word { font-size: 16.5vw; }
   .fp__meta { grid-template-columns: 1fr; }
   .fp__meta div + div { padding-left: 0; border-left: 0; border-top: 1.5px dashed rgba(11, 20, 32, 0.3); padding-bottom: 10px; }
 }
@@ -658,7 +661,6 @@ html.cypher-mode { --ink: #08241b; --ink-2: #0c2f24; --mint: #ffd66b; }
   .cx-rail__list { grid-template-columns: 1fr; gap: 22px; }
   .cx-ver.s-award { transform: rotate(-0.8deg); }
   .hero__ctas .btn { padding-inline: 16px; }
-  .fp__word { font-size: 15vw; }
 }
 .swipe-hint { display: none; }
 @media (max-width: 899px) { .swipe-hint { display: block; margin: 0 0 10px; font-size: 10px; color: var(--mint); } }

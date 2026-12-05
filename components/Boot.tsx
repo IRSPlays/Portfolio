@@ -118,7 +118,7 @@ export default function Boot({ onDone }: { onDone: () => void }) {
         // happy hop at 100%, then he shrinks away with the rings and the curtain opens
         .to(chibi, { y: -26, rotation: 0, scale: 1.08, duration: 0.2, ease: "power2.out", onStart: () => { pulse.kill(); } }, 0)
         .to(chibi, { y: 0, scale: 1, duration: 0.22, ease: "bounce.out" }, 0.2)
-        .to(el.querySelectorAll(".boot__text, .boot__log, .boot__pct, .boot__skip"), { opacity: 0, duration: 0.3 }, 0.3)
+        .to(el.querySelectorAll(".boot__text, .boot__log, .boot__pct, .boot__skip, .boot__mark"), { opacity: 0, duration: 0.3 }, 0.3)
         .to(el.querySelector(".boot__center"), { scale: 0.06, opacity: 0, duration: 0.5, ease: "expo.in" }, 0.45)
         .to(el, { clipPath: "circle(0% at 50% 50%)", duration: 0.7, ease: "expo.inOut" }, 0.8)
         .add(() => onDone(), 0.95)
@@ -154,6 +154,8 @@ export default function Boot({ onDone }: { onDone: () => void }) {
         </svg>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="boot__chibi" src="/art/chibi-boot.webp" alt="" width={480} height={480} fetchPriority="high" draggable={false} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="boot__mark" src="/brand/cypher-lockup.webp" alt="" width={1600} height={563} fetchPriority="low" draggable={false} />
       </div>
       <div className="boot__pct display">{String(pct).padStart(3, "0")}</div>
       <div className="boot__text mono">signal // loading {pct}%</div>

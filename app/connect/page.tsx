@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ConnectCard, { type GhStats } from "@/components/connect/ConnectCard";
+import ConnectShell from "@/components/connect/ConnectShell";
 import { getRepos } from "@/lib/github";
 import "./connect.css";
 
@@ -23,13 +24,8 @@ export default async function ConnectPage() {
     latest: repos[0] ? { name: repos[0].name.replace(/[-_]/g, " "), date: repos[0].pushed } : null,
   };
   return (
-    <main className="cn">
-      <div className="cn__sky" aria-hidden />
+    <ConnectShell>
       <ConnectCard gh={gh} />
-      <footer className="cn__foot mono">
-        <a href="/">haziq · cypherr</a>
-        <span>failing with honour since 2022</span>
-      </footer>
-    </main>
+    </ConnectShell>
   );
 }

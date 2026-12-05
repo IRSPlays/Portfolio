@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Instrument_Serif, JetBrains_Mono, Gochi_Hand } fro
 import "./base.css";
 import "./sections.css";
 import "./cyph.css";
+import "./festive.css";
 import { SITE, SITE_URL } from "@/lib/site";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], axes: ["wdth", "opsz"], variable: "--font-display", display: "swap" });

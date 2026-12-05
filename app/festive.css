@@ -1,0 +1,132 @@
+/* ============================================================
+   FESTIVE MODES — December: christmas · February–March: raya
+   Every festive layer sits behind content. One switch turns it off.
+   ============================================================ */
+
+/* ---------- shared: weather canvas + moon ---------- */
+.weather { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+.weather.is-on { opacity: 1; }
+.crescent { display: block; overflow: visible; transition: opacity 0.6s ease; }
+
+/* main site: inside a sky scene — above the shader (z -2), below sparkles, wires, type and the fox */
+.fsky { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.fsky:not(.is-on) .crescent { opacity: 0; }
+.fsky__moon { position: absolute; left: 55%; top: 10%; width: clamp(56px, 6.4vw, 96px); rotate: -14deg; }
+@media (max-width: 800px) { .fsky__moon { left: auto; right: 10%; top: 12vh; } }
+
+/* ---------- the off switch ---------- */
+.fswitch {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 4px 6px 4px 14px; border-radius: 999px;
+  border: 1.5px solid var(--line-2); background: var(--ink-2); color: var(--paper); font-size: 10px; font-weight: 700;
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+.fswitch__track { position: relative; width: 36px; height: 22px; flex: none; border-radius: 99px; background: var(--olive); border: 2px solid var(--ink); transition: background 0.3s; }
+.fswitch__track i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #f4f8ff; border: 2px solid var(--ink); transition: transform 0.35s var(--ease-spring); }
+.fswitch.is-on .fswitch__track i { transform: translateX(14px); }
+.fswitch--christmas.is-on { background: #f4f8ff; color: var(--ink); border: 2px solid var(--ink); }
+.fswitch--christmas.is-on .fswitch__track { background: #e8434f; }
+.fswitch--raya.is-on { background: #0e6b4f; color: #fff6dc; border: 2px solid #f0c25a; }
+.fswitch--raya.is-on .fswitch__track { background: #f0c25a; }
+.fswitch:hover { border-color: var(--mint); }
+.fswitch:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+
+/* ---------- the Cypher wordmark everywhere ---------- */
+.cmark { display: block; width: auto; height: auto; overflow: visible; }
+.fox__title { align-items: flex-end; }
+.fox__mark .cmark { height: 0.74em; margin-bottom: 0.035em; }
+.cy-open__l1 { display: flex; align-items: flex-end; gap: 0.2em; }
+.cy-open__mark { height: 0.74em; color: var(--mint); margin-bottom: 0.035em; flex: none; }
+.fp__plate strong { display: block; }
+.fp__mark { width: 112px; color: var(--mint); }
+
+/* ---------- /connect ---------- */
+.cn__fest { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.cn__fest:not(.is-on) .crescent { opacity: 0; }
+.cn__moon { position: absolute; right: max(6%, calc(50% - 300px)); top: 178px; width: 76px; rotate: -14deg; }
+
+/* Cypher wears the season */
+.fhat { position: absolute; pointer-events: none; }
+.fhat--santa { left: 20.8%; top: -3.3%; width: 43.3%; rotate: -10deg; }
+.fhat--songkok { left: 24.2%; top: 10%; width: 35.8%; rotate: -7deg; }
+
+/* the banner under Cypher */
+.ribbon { margin-top: -22px; position: relative; z-index: 1; }
+.ribbon--xmas { display: flex; align-items: center; }
+.ribbon--xmas svg { width: 18px; height: 34px; fill: #b8202f; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.ribbon--xmas span { margin: 0 -2px; padding: 7px 16px; background: #e8434f; color: #f4f8ff; border: 2px solid var(--ink); font: 800 15px var(--f-display); letter-spacing: 0.02em; text-transform: uppercase; box-shadow: 0 3px 0 var(--ink); }
+.ribbon--raya {
+  display: grid; justify-items: center; padding: 9px 20px 8px; border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 4px 0 var(--ink);
+  background-color: #0e6b4f; background-image: repeating-linear-gradient(45deg, rgba(240,194,90,.35) 0 1.5px, transparent 1.5px 9px), repeating-linear-gradient(-45deg, rgba(240,194,90,.35) 0 1.5px, transparent 1.5px 9px);
+  outline: 2px solid #f0c25a; outline-offset: -6px;
+}
+.ribbon--raya strong { font: 800 17px var(--f-display); letter-spacing: 0.02em; text-transform: uppercase; color: #fff6dc; }
+.ribbon--raya em { font-size: 16px; color: #f0c25a; }
+
+/* lights / ketupat across the top: behind everything on the card */
+.garland { position: absolute; left: 0; right: 0; top: 0; height: 130px; z-index: -1; pointer-events: none; }
+.garland__wire { position: absolute; left: 0; top: 0; width: 100%; height: 40px; overflow: visible; }
+.garland__wire path { fill: none; stroke: var(--ink); stroke-width: 2; }
+.garland--raya .garland__wire path { stroke: #f0c25a; stroke-width: 1.5; }
+.bulb { position: absolute; width: 9px; height: 14px; translate: -50% 0; border-radius: 50% 50% 45% 45%; border: 1.5px solid var(--ink); box-shadow: 0 0 12px 3px currentColor; animation: twinkle 1.8s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: 0.35; box-shadow: none; } }
+.ketupat { position: absolute; translate: -50% 0; transform-origin: 50% 0; animation: sway 3.6s ease-in-out infinite; overflow: visible; }
+@keyframes sway { 50% { rotate: 5deg; } }
+
+/* season-coloured tape and snow caps on the stickers */
+[data-season="christmas"] .tl--ig::before { background: repeating-linear-gradient(45deg, #1f6f4a 0 6px, #f4f8ff 6px 12px); }
+[data-season="christmas"] .tl--ref::before { background: repeating-linear-gradient(45deg, #e8434f 0 6px, #f4f8ff 6px 12px); }
+[data-season="raya"] .tl--ig::before, [data-season="raya"] .tl--ref::before {
+  background-color: #f0c25a; background-image: repeating-linear-gradient(45deg, #0e6b4f 0 1.5px, transparent 1.5px 7px), repeating-linear-gradient(-45deg, #0e6b4f 0 1.5px, transparent 1.5px 7px);
+}
+[data-season="christmas"] .cn__primary::after, [data-season="christmas"] .tl--vr::after {
+  content: ""; position: absolute; left: 8px; right: 8px; top: -12px; height: 20px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cpath d='M2 16 C 12 2, 30 2, 40 11 C 52 0, 72 4, 80 12 C 94 2, 112 4, 122 12 C 136 1, 156 3, 164 12 C 176 4, 194 4, 198 16 C 182 22, 170 17, 158 21 C 140 24, 126 17, 108 21 C 90 24, 70 17, 52 21 C 32 24, 16 18, 2 16 Z' fill='%23f4f8ff' stroke='%230b1420' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+[data-season="raya"] .tl--vr::after {
+  content: ""; position: absolute; top: -11px; right: 26px; width: 80px; height: 20px; rotate: 5deg; border: 1px solid rgba(11,20,32,.3);
+  background-color: #0e6b4f; background-image: repeating-linear-gradient(45deg, #f0c25a 0 1.5px, transparent 1.5px 7px), repeating-linear-gradient(-45deg, #f0c25a 0 1.5px, transparent 1.5px 7px);
+}
+[data-season="raya"] .cn__primary { box-shadow: 6px 6px 0 #f0c25a; }
+[data-season="raya"] .cn__bubble { box-shadow: 3px 3px 0 #f0c25a; }
+[data-season="christmas"] .cn__bubble { box-shadow: 3px 3px 0 #ff5d6c; }
+.cn__swatch-fest i { box-shadow: 0 0 0 1.5px #f0c25a !important; }
+
+/* the present / green packet */
+.tl--gift { grid-column: 1 / -1; grid-template-columns: 92px 1fr; align-items: center; gap: 14px; padding: 14px; cursor: pointer; --tilt: 0.6deg; }
+.tl--gift-christmas { --bg: #f4f8ff; --sh: #e8434f; }
+.tl--gift-raya { --bg: #fff6dc; --sh: #0e6b4f; }
+.tl--gift__art svg { display: block; width: 92px; height: 92px; transition: transform 0.4s var(--ease-spring); }
+.tl--gift:hover .tl--gift__art svg { transform: rotate(-6deg) scale(1.06); }
+.tl--gift.is-open .tl--gift__art svg { animation: giftPop 0.6s var(--ease-spring); }
+@keyframes giftPop { 30% { transform: scale(1.2) rotate(8deg); } 60% { transform: scale(0.95) rotate(-4deg); } }
+.tl--gift__copy { display: grid; gap: 4px; min-width: 0; }
+.tl--gift-christmas .tl__k { color: #c92a3a; opacity: 1; }
+.tl--gift-raya .tl__k { color: #0e6b4f; opacity: 1; }
+.tl--gift__copy strong { font-size: 24px; letter-spacing: -0.04em; line-height: 1.05; }
+.tl--gift__copy span:last-child { font-size: 13px; line-height: 1.35; color: rgba(11,20,32,.7); }
+
+/* the ground the sign-off stands on */
+.cn[data-season] { padding-bottom: 40px; }
+.cn[data-season="christmas"] { padding-top: max(76px, 6vh); }
+.cn[data-season="raya"] { padding-top: 112px; }
+.cn[data-season] .cn__foot { position: relative; margin-top: 70px; padding-top: 4px; }
+.ground { position: absolute; left: 50%; bottom: -40px; width: 100vw; height: 240px; translate: -50% 0; z-index: -1; pointer-events: none; }
+.ground > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pelita-row { position: absolute; left: 50%; top: 40px; width: min(100%, 420px); translate: -50% 0; display: flex; justify-content: space-between; padding: 0 12px; }
+.pelita { width: 34px; height: 46px; overflow: visible; transform-origin: 50% 100%; }
+.flame { transform-origin: 50% 100%; transform-box: fill-box; animation: flicker 0.9s ease-in-out infinite alternate; }
+@keyframes flicker { to { transform: scale(0.86, 1.08) skewX(3deg); opacity: 0.85; } }
+[data-season="christmas"] .cn__foot { color: rgba(11,20,32,.62); }
+[data-season="christmas"] .cn__foot a { color: var(--ink); }
+
+/* /connect sign-off: the switch sits above the two lines */
+.cn__foot .fswitch { margin-bottom: 8px; }
+
+/* the wordmark on /connect */
+.cn__name .cmark { width: clamp(220px, 64vw, 268px); margin: 0 auto; color: var(--mint); }
+.tl__meet { display: flex; align-items: center; gap: 6px; }
+.tl__meet .cmark { height: 0.82em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb, .ketupat, .flame { animation: none; }
+}

@@ -6,6 +6,7 @@ import CyphChat from "../cyph/CyphChat";
 import Widgets from "../cyph/Widgets";
 import SystemMap from "../cyph/SystemMap";
 import ArmRig from "../cyph/ArmRig";
+import CypherMark from "../CypherMark";
 import { CYPH_STATUS } from "@/lib/data";
 
 const REEL = [
@@ -62,7 +63,7 @@ export default function Cyph() {
         <img className="cy-open__face px" loading="lazy" decoding="async" src="/art/cyph-face.webp" alt="Cyph's animated pixel face" />
         <div className="cy-open__type">
           <span className="eyebrow">02 — cyph, the furry engineer</span>
-          <h2 className="cy-open__l1 display">CYPHER GOT</h2>
+          <h2 className="cy-open__l1 display"><CypherMark className="cy-open__mark" /> GOT</h2>
           <h2 className="cy-open__l2 display">A <em className="serif">body.</em></h2>
           <span className="cy-open__glitch mono">[ mood: smug ]</span>
         </div>

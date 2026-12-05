@@ -4,6 +4,7 @@ import { gsap } from "gsap";
 import Reveal, { SplitReveal } from "../Reveal";
 import StickerSheet from "../fox/StickerSheet";
 import { blip, setMood } from "@/lib/bus";
+import CypherMark from "../CypherMark";
 import type { Mood } from "@/lib/data";
 
 // Interactive reference sheet: hotspots on the full-body art open lore callouts.
@@ -38,7 +39,7 @@ export default function Fox() {
         <div className="fox__shade" />
         <div className="fox__titlewrap">
           <span className="eyebrow">08 — the fox</span>
-          <h2 className="fox__title display"><span>MEET</span> <span>CYPHER</span></h2>
+          <h2 className="fox__title display"><span>MEET</span> <span className="fox__mark"><CypherMark /></span></h2>
           <p className="serif fox__sub">mascot · co-engineer · resident fox · officially very green</p>
         </div>
       </div>

@@ -4,6 +4,9 @@ import SkyShader from "../SkyShader";
 import Sparkles from "../Sparkles";
 import KineticWord from "../KineticWord";
 import Reveal from "../Reveal";
+import FestiveSky from "../festive/FestiveSky";
+import FestiveSwitch from "../festive/FestiveSwitch";
+import CypherMark from "../CypherMark";
 import { LINKS } from "@/lib/data";
 import { blip, setMood } from "@/lib/bus";
 import { scrollToId } from "../Nav";
@@ -18,6 +21,7 @@ export default function Contact() {
   return (
     <section className="contact" id="contact" data-section-mood="thankful" data-section-say="Thanks for walking with us. Send a signal?">
       <SkyShader className="sky--night" />
+      <FestiveSky />
       <Sparkles seed={2} />
       <div className="contact__inner">
         <span className="eyebrow">10 — send a signal</span>
@@ -72,15 +76,16 @@ export default function Contact() {
           <div className="fp__dock" id="foot-dock">
             <span className="foot__pad" aria-hidden />
             <div className="fp__plate">
-              <strong className="display">Cypher</strong>
+              <strong><CypherMark className="fp__mark" /></strong>
               <span className="mono">chief morale officer · pet him</span>
             </div>
           </div>
-          <div className="fp__word display" aria-hidden>CYPHERR</div>
+          <div className="fp__word" aria-hidden><CypherMark decorative /></div>
         </div>
         <div className="foot__row mono">
           <span>© {new Date().getFullYear()} haziq shah · cypher is a fox, not a trademark</span>
           <span className="foot__btns">
+            <FestiveSwitch />
             <a className="foot__top mono" href="/connect">all links ↗</a>
             <button className="foot__top mono" onClick={() => scrollToId("top")}>back to the sky ↑</button>
           </span>

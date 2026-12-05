@@ -5,6 +5,7 @@ import SkyShader from "../SkyShader";
 import Wires from "../Wires";
 import KineticWord from "../KineticWord";
 import Sparkles from "../Sparkles";
+import FestiveSky from "../festive/FestiveSky";
 import { blip, setMood } from "@/lib/bus";
 import { scrollToId } from "../Nav";
 
@@ -45,6 +46,7 @@ export default function Hero() {
   return (
     <section className="hero" id="top" ref={root} data-section-mood="happy" data-section-say="This is the sky outside my window. Roughly.">
       <SkyShader />
+      <FestiveSky moon />
       <Sparkles />
       <Wires />
 

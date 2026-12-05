@@ -85,6 +85,7 @@ The page reads top to bottom like a book: eleven chapters, one fox.
 - **Turn the sound on** (top right) for tiny synthesized blips.
 - **Leave a flower** in the graveyard.
 - **↑ ↑ ↓ ↓ ← → ← → B A.**
+- **Come back in December or February–March.** Snow, or Hari Raya lanterns and a moon, fall in the sky; `/connect` dresses up fully. Turn it off from the footer, or preview with `?season=christmas` / `?season=raya`.
 - **Visit `/connect`**: a light link-in-bio page for Cypher (VRChat, socials, ref sheet) that opens instantly on a phone.
 
 ## Under the hood
@@ -96,6 +97,7 @@ The page reads top to bottom like a book: eleven chapters, one fox.
 | **Companion** | A global mood bus (`cypher:mood` events + `data-mood` attributes). Any element can make Cypher react; heads load the first time each mood is used. |
 | **Type** | Bricolage Grotesque (variable width + optical size), Instrument Serif, JetBrains Mono, Gochi Hand, all through `next/font`. |
 | **Loading** | Only the first screen loads up front (~0.8 MB). Every other image, wallpaper and menu background loads as you approach it. |
+| **Festive modes** | `lib/festive.ts` picks the season from the Singapore month; `components/festive/` holds the weather canvas, the decorations and the footer switch (remembered in `localStorage`). Always behind content. |
 | **Data** | Projects, lineage, moods and the log live in `lib/data.ts`. The archive pulls public repos from GitHub with daily ISR and a snapshot fallback. |
 | **SEO** | Full metadata, a 1200×630 share card, Person/Organization JSON-LD, `robots.txt`, sitemap and web manifest. |
 
