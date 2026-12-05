@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description:
     "Early Admissions Exercise portfolio of Haziq Shah: a builder who listens first. Cortex case study, exhibits, evidence of aptitude, record and reflection.",
   alternates: { canonical: "/eae" },
-  openGraph: { url: "/eae", title: "Haziq Shah · EAE Portfolio", description: "A builder who listens first. Evidence of aptitude and interest for polytechnic admission." },
+  openGraph: { url: "/eae", title: "Haziq Shah · EAE Portfolio", description: "A builder who listens first. Evidence of aptitude and interest for polytechnic admission.", images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Haziq Shah, AI/IoT engineer and founder of Asirive" }] },
 };
 
 // The EAE version: an engineering drawing set on paper. Own light shell (smooth scroll + GSAP), no boot screen.

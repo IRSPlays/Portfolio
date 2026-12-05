@@ -10,7 +10,8 @@ export const metadata: Metadata = {
   title: { absolute: "Cypher · Connect" },
   description: "Cypher the fox (Haziq's fursona): VRChat, Instagram, TikTok, YouTube, GitHub, the ref sheet and the main site.",
   alternates: { canonical: "/connect" },
-  openGraph: { url: "/connect", title: "Cypher · Connect", description: "Every place to find Cypher the fox." },
+  openGraph: { url: "/connect", title: "Cypher · Connect", description: "Every place to find Cypher the fox.", images: [{ url: "/og-connect.jpg", width: 1200, height: 630, alt: "Cypher the fox, Haziq's fursona: every place to find him" }] },
+  twitter: { card: "summary_large_image", title: "Cypher · Connect", description: "Every place to find Cypher the fox.", images: ["/og-connect.jpg"] },
 };
 
 // A light link-in-bio page: no boot screen, no WebGL, opens instantly on a phone.

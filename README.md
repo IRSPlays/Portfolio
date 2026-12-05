@@ -109,11 +109,11 @@ npm run dev        # http://localhost:3000
 npm run build && npm start
 ```
 
-Set your public address so canonical URLs, the sitemap and share cards point at the right place
-(on Vercel the production domain is picked up automatically):
+Canonical URLs, the sitemap and share cards point at `https://hazcreates.dev` (set in `lib/site.ts`).
+To point them somewhere else, such as a preview deploy:
 
 ```bash
-NEXT_PUBLIC_SITE_URL=https://your-domain.com
+NEXT_PUBLIC_SITE_URL=https://your-preview.example
 ```
 
 ## Layout

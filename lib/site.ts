@@ -1,7 +1,6 @@
 // The site's public address, used for canonical URLs, the sitemap and social cards.
-// Set NEXT_PUBLIC_SITE_URL to your real domain; on Vercel the production domain is picked up automatically.
-const fromVercel = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined;
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || fromVercel || "http://localhost:3000").replace(/\/$/, "");
+// NEXT_PUBLIC_SITE_URL overrides it (e.g. for a preview deploy).
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://hazcreates.dev").replace(/\/$/, "");
 
 export const SITE = {
   name: "Haziq Shah · Cypherr",
