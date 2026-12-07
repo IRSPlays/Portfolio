@@ -4,49 +4,83 @@
 <link rel="stylesheet" href="../assets/stickers.css">
 <style>
 /* CONCEPT 5 — NIGHT SHIFT × STICKERS
-   Concept 1's world (clock-driven sky, rolling mint grid floor, outlined CYPHER) with concept 2's sticker layer on top.
-   Cypher stands still on the floor; click him and he answers in the chat sticker.
-   His pixel self lives in a sticker chat bubble and comments on the time of day. All key content sits right of the icons. */
-#sky { position:absolute; inset:0; width:100%; height:100%; }
-.floor { position:absolute; left:-20%; right:-20%; bottom:-6vh; height:44vh; perspective:40vh; perspective-origin:62% 0; overflow:hidden;
-  -webkit-mask:linear-gradient(transparent, #000 38%); mask:linear-gradient(transparent, #000 38%); }
-.floor i { position:absolute; inset:-100% 0 0; transform:rotateX(72deg); transform-origin:50% 100%;
-  background-image:linear-gradient(rgba(124,242,176,.5) 2px, transparent 2px), linear-gradient(90deg, rgba(124,242,176,.38) 2px, transparent 2px); background-size:9vh 9vh; animation:roll 4s linear infinite; }
-@keyframes roll { to { background-position:0 9vh; } }
-.horizon { position:absolute; left:0; right:0; bottom:38vh; height:2px; background:linear-gradient(90deg, transparent 20%, rgba(124,242,176,.9) 60%, transparent); box-shadow:0 0 30px 6px rgba(124,242,176,.3); }
-.ghost { position:absolute; left:41vw; top:9vh; width:57vw; }
-.ghost path { fill:rgba(124,242,176,.04); stroke:rgba(124,242,176,.3); stroke-width:.8; vector-effect:non-scaling-stroke; }
-#cy { position:absolute; left:calc(39vw + 4vh); bottom:4vh; height:88vh; z-index:4; cursor:pointer; filter:drop-shadow(0 0 2.2vh rgba(124,242,176,.25)); }
-.shadow { position:absolute; left:calc(39vw + 12vh); bottom:3vh; width:34vh; height:5vh; border-radius:50%; background:radial-gradient(rgba(0,0,0,.55), transparent 70%); z-index:3; }
+   Concept 1's world (clock-driven sky, rolling mint grid floor, outlined CYPHER) with the /connect banner on top:
+   thumbs-up Cypher on his grid panels, chevrons, line icons, sparkles, and the sticker layer.
+   A slow camera is always moving: it drifts, breathes in and out, tilts a hair, and every so often pushes in on Cypher
+   and eases back out. Every layer sits at its own depth, so the whole scene parallaxes even when the mouse is still.
+   On load the camera settles in and the stickers slap on one by one. All key content sits right of the desktop icons. */
+#sky { position:absolute; inset:-4%; width:108%; height:108%; }
+.scene { position:absolute; inset:0; transform-origin:62% 58%; will-change:transform; }
+.plane { position:absolute; inset:0; will-change:transform; }
 
-.clockst { right:4vw; top:7vh; z-index:6; }
-.status { right:5vw; top:37vh; z-index:6; }
-.chat { left:58vw; top:8vh; z-index:6; }
-.faceA { left:79vw; top:52vh; width:15vh; z-index:5; }
-.faceB { left:91vw; top:64vh; width:10vh; z-index:5; }
-.faceC { left:33vw; top:70vh; width:13vh; z-index:5; }
-.logo { right:4vw; bottom:7vh; width:22vw; z-index:6; }
-.asi { right:1.4vw; top:47vh; z-index:6; }
-.note { position:absolute; font:3.2vh var(--f-hand); color:rgba(238,243,234,.78); pointer-events:none; z-index:6; }
+#floor { position:absolute; left:-12vw; top:0; width:124vw; height:112vh; }
+.horizon { position:absolute; left:-20%; right:-20%; top:57vh; height:12vh; background:radial-gradient(60% 50% at 62% 50%, rgba(124,242,176,.16), transparent 70%); pointer-events:none; }
+
+.ghost { position:absolute; left:39vw; top:8vh; width:60vw; }
+.ghost path { fill:rgba(124,242,176,.045); stroke:rgba(124,242,176,.3); stroke-width:.8; vector-effect:non-scaling-stroke; }
+
+.grid { position:absolute; background-image:linear-gradient(rgba(124,242,176,.3) 1px, transparent 1px), linear-gradient(90deg, rgba(124,242,176,.3) 1px, transparent 1px);
+  background-size:2.6vh 2.6vh; border-right:1px solid rgba(124,242,176,.3); border-bottom:1px solid rgba(124,242,176,.3); }
+.g1 { left:45vw; top:20vh; width:30vh; height:36vh; }
+.g2 { left:calc(45vw + 26vh); top:50vh; width:21vh; height:21vh; }
+.glow { position:absolute; left:42vw; top:22vh; width:70vh; height:70vh; border-radius:50%; background:radial-gradient(closest-side, rgba(124,242,176,.22), transparent); }
+
+#cy { position:absolute; left:43vw; top:21vh; height:68vh; filter:drop-shadow(0 2.2vh 3vh rgba(0,0,0,.4)) drop-shadow(0 0 2vh rgba(124,242,176,.18)); cursor:pointer; transform-origin:50% 100%; }
+.shadow { position:absolute; left:calc(43vw + 6vh); top:85vh; width:52vh; height:6vh; border-radius:50%; background:radial-gradient(rgba(0,0,0,.55), transparent 70%); }
+
+.chev { position:absolute; left:41vw; top:84vh; width:11vh; fill:var(--mint); }
+.chev path { animation:chev 1.6s ease-in-out infinite; } .chev path:nth-child(2) { animation-delay:.15s; } .chev path:nth-child(3) { animation-delay:.3s; }
+@keyframes chev { 50% { opacity:.35; } }
+.icons { position:absolute; left:53vw; top:87vh; display:flex; gap:1.4vh; }
+.icons svg { width:4.4vh; height:4.4vh; fill:none; stroke:var(--mint); stroke-width:2.6; stroke-linejoin:round; stroke-linecap:round; }
+.spark { position:absolute; fill:var(--mint); animation:tw 2.4s ease-in-out infinite; }
+@keyframes tw { 50% { transform:scale(.45) rotate(45deg); opacity:.4; } }
+
+.clockst { right:4vw; top:7vh; }
+.status { right:5vw; top:37vh; }
+.chat { left:41vw; top:9vh; }
+.faceA { left:78vw; top:50vh; width:14vh; }
+.faceB { left:89vw; top:47vh; width:9vh; }
+.logo { right:3vw; bottom:6vh; width:17.5vw; }
+.asi { right:2.6vw; top:49vh; }
+.note { position:absolute; font:3.2vh var(--f-hand); color:rgba(238,243,234,.8); pointer-events:none; }
 #fx { z-index:8; }
+
+/* entrance: stickers slap on in sequence */
+.st.in { opacity:0; }
+.st.slap { animation:slap .6s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes slap { 0% { opacity:0; scale:1.35; } 60% { opacity:1; scale:.94; } 100% { opacity:1; scale:1; } }
 </style></head>
 <body>
 <canvas id="sky"></canvas>
-<div class="horizon"></div>
-<div class="floor"><i></i></div>
-<div class="ghost" id="ghost"></div>
-<div class="shadow"></div>
-<img id="cy" src="../assets/cypher-fullbody.webp" alt="">
-
-<div class="st clockst paper" data-d=".35"><span class="tape tr"></span><div class="big" id="t">00<i>:</i>00</div><div class="sub" id="d"></div></div>
-<div class="st status paper" data-d=".3"><b class="dot"></b><span id="say">locked in</span></div>
-<div class="st chat paper" data-d=".5"><img class="px" src="../assets/cypher-talk.webp" alt=""><div><small>cypher</small><span id="chat">hi!! keep building :3</span></div></div>
-<div class="st face faceA" data-d=".9"><img src="../assets/head-happy.webp" alt=""></div>
-<div class="st face faceB" data-d="1"><img src="../assets/head-smirk.webp" alt=""></div>
-<div class="st face faceC" data-d=".8"><img src="../assets/head-excited.webp" alt=""></div>
-<div class="st logo ink" data-d=".3"><span class="tape tl"></span><div id="logo"></div></div>
-<div class="st asi ink" data-d=".2"><img src="../assets/asirive.png" alt=""></div>
-<div class="note" style="left:30vw;top:62vh;rotate:-6deg">boop him →</div>
+<div class="scene" id="scene">
+  <div class="plane" data-z=".15"><div class="ghost" id="ghost"></div></div>
+  <div class="plane" data-z=".25"><canvas id="floor"></canvas><div class="horizon"></div></div>
+  <div class="plane" data-z=".45">
+    <div class="glow"></div><div class="grid g1"></div><div class="grid g2"></div>
+    <svg class="spark" style="left:76vw;top:17vh;width:2.6vh" viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8Z"/></svg>
+    <svg class="spark" style="left:44vw;top:56vh;width:1.8vh;animation-delay:-1.2s" viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8Z"/></svg>
+  </div>
+  <div class="plane" data-z=".7">
+    <div class="shadow"></div>
+    <img id="cy" src="../assets/sit.webp" alt="">
+    <svg class="chev" viewBox="0 0 150 90"><path d="M0 10 L22 10 L52 45 L22 80 L0 80 L30 45Z"/><path d="M40 10 L62 10 L92 45 L62 80 L40 80 L70 45Z" opacity=".75"/><path d="M80 10 L102 10 L132 45 L102 80 L80 80 L110 45Z" opacity=".5"/></svg>
+    <div class="icons">
+      <svg viewBox="0 0 54 54"><path d="M27 6 L50 47 L4 47 Z"/><path d="M27 21 L27 34"/><circle cx="27" cy="40.5" r="1.2" fill="#7cf2b0"/></svg>
+      <svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="22"/><ellipse cx="27" cy="27" rx="10" ry="22"/><path d="M6 20 H48 M6 34 H48"/></svg>
+    </div>
+    <div class="note" style="left:62vw;top:86vh;rotate:-4deg">← boop him</div>
+  </div>
+  <div class="plane" data-z="1" id="front">
+    <div class="st chat paper in" data-d=".5" data-r="-2"><img class="px" src="../assets/cypher-talk.webp" alt=""><div><small>cypher</small><span id="chat">hi!! keep building :3</span></div></div>
+    <div class="st clockst paper in" data-d=".35" data-r="2"><span class="tape tr"></span><div class="big" id="t">00<i>:</i>00</div><div class="sub" id="d"></div></div>
+    <div class="st status paper in" data-d=".3" data-r="-2"><b class="dot"></b><span id="say">locked in</span></div>
+    <div class="st face faceA in" data-d=".9" data-r="-8"><img src="../assets/head-happy.webp" alt=""></div>
+    <div class="st face faceB in" data-d="1" data-r="12"><img src="../assets/head-smirk.webp" alt=""></div>
+    <div class="st asi ink in" data-d=".2" data-r="-3"><img src="../assets/asirive.png" alt=""></div>
+    <div class="st logo ink in" data-d=".3" data-r="-3"><span class="tape tl"></span><div id="logo"></div></div>
+  </div>
+</div>
 <canvas class="layer" id="fx"></canvas>
 
 <script src="../assets/kit.js"></script>
@@ -57,10 +91,12 @@
 document.getElementById("ghost").innerHTML = CYPHER_MARK();
 document.getElementById("logo").innerHTML = CYPHER_MARK();
 const sky = SKY(document.getElementById("sky"));
-const cyEl = document.getElementById("cy");
+const scene = document.getElementById("scene"), cyEl = document.getElementById("cy");
+const planes = [...document.querySelectorAll(".plane")].map((el) => ({ el, z: +el.dataset.z }));
 const stickers = STICKERS.init();
 const fx = STICKERS.sparkles(document.getElementById("fx"));
 
+// ---------- what Cypher says, by the hour ----------
 const LINES = [[0, "should be asleep", ["it's late… one more commit?", "the sky's so pretty rn", "zzz… (not really)"]],
   [5, "booting up", ["morning!! coffee first", "sun's coming up :0", "new day new build"]],
   [8, "locked in", ["hi!! keep building :3", "you got this", "hydrate. that's an order"]],
@@ -68,7 +104,7 @@ const LINES = [[0, "should be asleep", ["it's late… one more commit?", "the sk
   [13, "locked in", ["ship it ship it", "how's the bug hunt?", "*tail wag of support*"]],
   [18, "golden hour", ["look outside!!", "the sky's pink :D", "golden hour = vibes"]],
   [20, "shipping it", ["night shift, my fav", "one more feature…", "you + me + this build"]]];
-let lastSay = "", li = 0;
+let lastSay = "", li = 0, mood;
 function paint() {
   const c = KIT.clock();
   document.getElementById("t").innerHTML = `${c.hh}<i>:</i>${c.mm}`; document.getElementById("d").textContent = `${c.day} · ${c.date}`;
@@ -76,17 +112,81 @@ function paint() {
   if (m[1] !== lastSay) { lastSay = m[1]; document.getElementById("say").textContent = m[1]; STICKERS.pop(document.querySelector(".status")); }
   return m;
 }
-let mood = paint(); setInterval(() => { mood = paint(); }, 1000);
-setInterval(() => { li = (li + 1) % mood[2].length; document.getElementById("chat").textContent = mood[2][li]; STICKERS.pop(document.querySelector(".chat")); }, 6000);
+mood = paint(); setInterval(() => { mood = paint(); }, 1000);
+const say = (txt) => { document.getElementById("chat").textContent = txt; STICKERS.pop(document.querySelector(".chat")); };
+setInterval(() => { li = (li + 1) % mood[2].length; say(mood[2][li]); }, 7000);
+cyEl.addEventListener("click", (e) => { fx.burst(e.clientX, e.clientY, 14); cam.kick(); say(["hehe", "boop received", ">///<", "again!!"][Math.floor(Math.random() * 4)]); });
 
-cyEl.addEventListener("click", (e) => { { fx.burst(e.clientX, e.clientY, 14);
-  document.getElementById("chat").textContent = ["hehe", "boop received", ">///<", "again!!"][Math.floor(Math.random() * 4)]; STICKERS.pop(document.querySelector(".chat")); } });
+// ---------- entrance: camera settles from a close-up, stickers slap on in order ----------
+const order = [".chat", ".clockst", ".status", ".faceA", ".faceB", ".logo", ".asi"];
+order.forEach((sel, i) => setTimeout(() => { const el = document.querySelector(sel); el.classList.remove("in"); el.classList.add("slap"); }, 900 + i * 220));
+
+// ---------- the idle camera ----------
+// Always on: a slow Lissajous drift, a breathing zoom and a hair of roll. Every ~24 s it picks a "shot"
+// (push in on Cypher, drift to the clock, low and wide) and eases into it, holds, and eases home.
+// The mouse adds a little on top, so the scene still answers your cursor.
+const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const SHOTS = [{ x: -.5, y: -.25, z: .07, r: -.4 }, { x: .55, y: .35, z: .035, r: .3 }, { x: 0, y: .5, z: -.02, r: 0 }, { x: -.35, y: .15, z: .05, r: .5 }];
+const cam = { x: 0, y: 0, z: 1, r: 0, kickT: -1,
+  shot: null, shotT: 0, next: 9, introT: 0,
+  kick() { this.kickT = 0; },
+  update(t, dt, mx, my) {
+    // drift
+    let x = Math.sin(t * .071) * .55 + Math.sin(t * .027 + 1.3) * .35, y = Math.sin(t * .053 + .7) * .35 + Math.sin(t * .019) * .2;
+    let z = Math.sin(t * .043) * .012, r = Math.sin(t * .037 + 2) * .25;
+    // shots
+    this.next -= dt; if (this.next < 0 && !this.shot) { this.shot = SHOTS[Math.floor(Math.random() * SHOTS.length)]; this.shotT = 0; }
+    if (this.shot) { this.shotT += dt; const T = this.shotT, k = T < 6 ? ease(T / 6) : T < 11 ? 1 : T < 17 ? 1 - ease((T - 11) / 6) : 0;
+      x += this.shot.x * k; y += this.shot.y * k; z += this.shot.z * k; r += this.shot.r * k;
+      if (T >= 17) { this.shot = null; this.next = 18 + Math.random() * 12; } }
+    // intro: start pushed in and high, settle over 3.5 s
+    this.introT = Math.min(1, this.introT + dt / 3.5); const ik = 1 - ease(this.introT); z += ik * .12; y -= ik * .6;
+    // boop: a quick camera bump
+    if (this.kickT >= 0) { this.kickT += dt; z += Math.sin(this.kickT * 16) * Math.exp(-this.kickT * 6) * .012; if (this.kickT > 1) this.kickT = -1; }
+    // mouse on top
+    x += (mx - .5) * .8; y += (my - .5) * .5;
+    this.x = x; this.y = y; this.z = 1 + z; this.r = r;
+  } };
+
+// ---------- the infinite floor ----------
+// A real perspective grid: rows at every depth out to the vanishing point, lines converging on it, everything
+// rolling toward you. It fades into haze at the horizon instead of stopping, so it reads as going on forever.
+const fc = document.getElementById("floor"), fg = fc.getContext("2d");
+const sizeFloor = () => { fc.width = fc.clientWidth; fc.height = fc.clientHeight; };
+sizeFloor(); addEventListener("resize", sizeFloor);
+function drawFloor(t, c) {
+  const W = fc.width, Hc = fc.height, vh = innerHeight, hy = vh * .63, f = vh * .62, h = 1 + c.y * .04;
+  const vx = innerWidth * .12 + innerWidth * (.62 + c.x * .035), S = .2, near = f * h / (Hc - hy), far = 260;
+  const off = S - (t * .36) % S;
+  fg.clearRect(0, 0, W, Hc);
+  fg.strokeStyle = "rgba(124,242,176,.6)";
+  // rows: near ones thicker, far ones hairlines that pile up into a glowing haze
+  for (const [z0, z1, lw] of [[near, 3, 2], [3, 14, 1.3], [14, far, .6]]) {
+    fg.lineWidth = lw; fg.beginPath();
+    for (let z = Math.ceil((z0 - off) / S) * S + off; z < z1; z += S) { const y = hy + f * h / z; fg.moveTo(0, y); fg.lineTo(W, y); }
+    fg.stroke();
+  }
+  // columns: converge on the vanishing point, slide sideways a touch with the camera
+  const sx = (c.x * .6) % S; fg.lineWidth = 1.4; fg.beginPath();
+  for (let i = -320; i <= 320; i++) { const x = i * S - sx; fg.moveTo(vx + f * x / near, Hc); fg.lineTo(vx + f * x / far, hy + f * h / far); }
+  fg.stroke();
+  // haze: transparent at the horizon, solid up close
+  fg.globalCompositeOperation = "destination-in";
+  const g = fg.createLinearGradient(0, hy, 0, Hc);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.03, "rgba(0,0,0,.08)"); g.addColorStop(.15, "rgba(0,0,0,.35)"); g.addColorStop(.55, "rgba(0,0,0,1)");
+  fg.fillStyle = g; fg.fillRect(0, 0, W, Hc);
+  fg.globalCompositeOperation = "source-over";
+}
 
 KIT.loop((t, dt) => {
-  const m = KIT.m, px = m.sx - .5, py = m.sy - .5;
-  sky.draw(t, m.sx, m.sy);
-  document.getElementById("ghost").style.transform = `translate(${-px * .8}vw, ${-py * .6}vh)`;
-  STICKERS.tick(stickers, t, px, py); fx.tick(dt);
+  const m = KIT.m;
+  cam.update(t, dt, m.sx, m.sy);
+  sky.draw(t, .5 + cam.x * .35, .5 + cam.y * .35);
+  scene.style.transform = `scale(${cam.z}) rotate(${cam.r}deg)`;
+  for (const p of planes) p.el.style.transform = `translate(${-cam.x * 2.6 * p.z}vw, ${-cam.y * 2.2 * p.z}vh)`;
+  drawFloor(t, cam);
+  cyEl.style.transform = `translateY(${Math.sin(t * 1.1) * .35}vh)`;
+  STICKERS.tick(stickers, t, 0, 0); fx.tick(dt);
 });
 </script>
 </body></html>
