@@ -1,0 +1,31 @@
+/* /wallpaper — the gallery of Cypher desktop wallpapers. Night ink, mint, sticker cards. */
+.wp { position:relative; isolation:isolate; min-height:100vh; padding:clamp(48px, 8vh, 96px) clamp(18px, 5vw, 72px) 48px; color:var(--paper); max-width:1320px; margin:0 auto;
+  background-image:linear-gradient(rgba(124,242,176,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(124,242,176,.05) 1px, transparent 1px); background-size:44px 44px; }
+body:has(.wp) { background:#0b1420; }
+.wp::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(1200px 700px at 80% -10%, rgba(124,242,176,.12), transparent 60%), linear-gradient(160deg, #0b1420, #10233a); }
+.wp__eyebrow { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--mint); }
+.wp__eyebrow i { width:10px; height:10px; border-radius:3px; background:var(--mint); }
+.wp__title { margin-top:18px; font:800 clamp(44px, 8vw, 104px)/.9 var(--f-display); letter-spacing:-.045em; }
+.wp__lede { margin-top:18px; max-width:620px; font-size:clamp(16px, 1.6vw, 19px); line-height:1.5; color:rgba(238,243,234,.72); }
+.wp__grid { list-style:none; padding:0; margin:clamp(36px, 6vh, 64px) 0 0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap:clamp(22px, 3vw, 40px); }
+.wp__card { background:var(--paper); color:var(--ink); border:2.5px solid var(--ink); border-radius:16px; box-shadow:6px 6px 0 var(--mint); overflow:hidden; transition:transform .35s var(--ease-spring, cubic-bezier(.34,1.56,.64,1)), box-shadow .3s; }
+.wp__card:hover { transform:translateY(-4px); box-shadow:9px 10px 0 var(--mint); }
+.wp__card.is-pick { grid-column:1 / -1; }
+.wp__shot { position:relative; display:block; aspect-ratio:16/9; background:#0b1420; border-bottom:2.5px solid var(--ink); }
+.wp__shot img { width:100%; height:100%; object-fit:cover; display:block; }
+.wp__open { position:absolute; right:14px; bottom:14px; padding:8px 14px; border-radius:99px; background:var(--ink); color:var(--mint); font-size:12px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; border:1.5px solid var(--mint); }
+.wp__meta { padding:18px 22px 22px; display:grid; gap:8px; }
+.wp__num { font-size:12px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; opacity:.55; }
+.wp__num b { color:#1f9d5c; opacity:1; }
+.wp__meta h2 { font:800 clamp(24px, 2.6vw, 32px)/1 var(--f-display); letter-spacing:-.035em; }
+.wp__meta p { font-size:15px; line-height:1.5; color:rgba(11,20,32,.72); max-width:640px; }
+.wp__tags { list-style:none; padding:0; margin:4px 0 0; display:flex; flex-wrap:wrap; gap:8px; }
+.wp__tags li { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:5px 10px; border-radius:99px; border:1.5px solid var(--ink); background:#d9f8e7; }
+.wp__how { margin-top:clamp(48px, 8vh, 80px); padding:26px 28px; border:2px dashed rgba(124,242,176,.5); border-radius:16px; max-width:760px; }
+.wp__how h2 { font:800 26px var(--f-display); letter-spacing:-.03em; }
+.wp__how ol { margin:14px 0 0; padding-left:20px; display:grid; gap:8px; line-height:1.5; color:rgba(238,243,234,.82); }
+.wp__how code { font-family:var(--f-mono); font-size:.9em; color:var(--mint); }
+.wp__note { margin-top:14px; font-size:22px; color:rgba(238,243,234,.7); rotate:-1.5deg; }
+.wp__foot { margin-top:56px; display:flex; gap:22px; font-size:13px; }
+.wp__foot a { color:var(--mint); }
+@media (prefers-reduced-motion: reduce) { .wp__card { transition:none; } }
