@@ -21,5 +21,5 @@ export type ServerEvent =
 export type Pending = {
   clientId: string; profileId: string; createdAt: number; kind: Message["kind"];
   text?: string; previewUrl?: string; width?: number; height?: number; duration?: number; peaks?: number[];
-  replyTo: number | null; progress: number; failed: boolean; retry: () => void;
+  replyTo: number | null; progress: number; failed: boolean; error?: string; retry: () => void;
 };
