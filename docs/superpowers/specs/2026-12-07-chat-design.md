@@ -37,8 +37,8 @@ browser ──https──▶ hazcreates.dev/chat            (Next.js page on Ver
                                           ├ SQLite  data/chat.db   (node:sqlite, no native build)
                                           └ files   data/media/
 ```
-- **`chat-server/`** in this repo: plain Node (≥ 22.13) ESM, one dependency (`ws`). Runs on Windows or Linux;
-  kept alive with pm2 (or a Windows service). Config via `.env`: `CHAT_PASSWORD`, `SESSION_SECRET`, `ALLOWED_ORIGIN`.
+- **`chat-server/`** in this repo: plain Node (≥ 22.13) ESM, one dependency (`ws`). Runs on Linux;
+  kept alive by a systemd unit (server is Linux). Config via `.env`: `CHAT_PASSWORD`, `SESSION_SECRET`, `ALLOWED_ORIGIN`.
 - **`app/chat/`**: client UI. `noindex`, disallowed in robots.txt, absent from the sitemap, never linked.
   The page reads the API base from `NEXT_PUBLIC_CHAT_API`.
 
@@ -74,7 +74,7 @@ with breathing room. Respects reduced-motion.
 1. Install Node 22+ and Caddy on the server; `npm install` in `chat-server/`; fill `.env`.
 2. playit Premium: create an HTTPS tunnel to the local Caddy port, add custom domain `chat-api.hazcreates.dev`.
 3. Vercel DNS: CNAME `chat-api` → the playit target. Vercel project env: `NEXT_PUBLIC_CHAT_API=https://chat-api.hazcreates.dev`.
-4. `pm2 start` the server; backups = copy `data/`.
+4. `systemctl enable --now cypher-chat`; backups = copy `data/`.
 
 ## Left to the builder
 Exact component structure, reaction set, animation details, the wire protocol shape.
