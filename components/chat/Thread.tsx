@@ -60,6 +60,13 @@ export default function Thread(p: Props) {
     if (atBottom.current || lastMine) { toBottom(true); setNewBelow(false); } else setNewBelow(true);
   }, [lastKey, lastMine]);
   useEffect(() => { if (atBottom.current && p.typing.length) toBottom(true); }, [p.typing.length]);
+  // Anything below growing (a photo decoding, a "seen" row, reactions) keeps you pinned if you were at the bottom.
+  const inner = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = inner.current; if (!el) return;
+    const ro = new ResizeObserver(() => { if (atBottom.current && !anchor.current) toBottom(false); });
+    ro.observe(el); return () => ro.disconnect();
+  }, []);
 
   const onSeen = p.onSeen;
   useEffect(() => {
@@ -97,7 +104,7 @@ export default function Thread(p: Props) {
 
   return (
     <div className="ch-thread" ref={box} onScroll={onScroll} role="log" aria-live="polite">
-      <div className="ch-thread-inner">
+      <div className="ch-thread-inner" ref={inner}>
         {p.hasMore && p.messages.length >= 50 && <div className="ch-older">{p.loadingOlder ? "loading older…" : "scroll up for more"}</div>}
         {!p.hasMore && p.messages.length > 0 && <div className="ch-older">the very beginning ✦</div>}
         {p.ready && !items.length && (

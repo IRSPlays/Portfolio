@@ -72,6 +72,7 @@ function Chat({ me, profiles, refreshProfiles, onSwitch, onLock }: {
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const byId = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles]);
 
   // Someone new made a profile: fetch the list so their name shows.
@@ -85,7 +86,15 @@ function Chat({ me, profiles, refreshProfiles, onSwitch, onLock }: {
     : onlineOthers.length ? `${onlineOthers.map((p) => p.name).join(", ")} online` : "just you here right now";
 
   return (
-    <div className="ch-app">
+    <div className="ch-app"
+      onDragOver={(e) => { if ([...e.dataTransfer.items].some((i) => i.kind === "file")) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={(e) => { if (e.currentTarget === e.target || !e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
+      onDrop={(e) => {
+        e.preventDefault(); setDragging(false);
+        const imgs = [...e.dataTransfer.files].filter((f) => f.type.startsWith("image/"));
+        imgs.forEach((f) => void chat.sendImage(f, replyTo?.id ?? null));
+        if (imgs.length) setReplyTo(null);
+      }}>
       <header className="ch-head">
         <CypherMark className="ch-head-mark" decorative />
         <div className="ch-head-title">
@@ -107,7 +116,10 @@ function Chat({ me, profiles, refreshProfiles, onSwitch, onLock }: {
         onReply={setReplyTo} onReact={chat.react} onDelete={chat.remove} onOpenImage={setViewing} />
       <Composer replyTo={replyTo} replyAuthor={replyTo ? byId.get(replyTo.profileId) : undefined} onCancelReply={() => setReplyTo(null)}
         onTyping={chat.setTypingOn}
-        onText={(t) => { chat.sendText(t, replyTo?.id ?? null); setReplyTo(null); }} />
+        onText={(t) => { chat.sendText(t, replyTo?.id ?? null); setReplyTo(null); }}
+        onImages={(files) => { files.forEach((f) => void chat.sendImage(f, replyTo?.id ?? null)); setReplyTo(null); }}
+        onVoice={(b, d, pk) => { chat.sendVoice(b, d, pk, replyTo?.id ?? null); setReplyTo(null); }} />
+      {dragging && <div className="ch-drop" aria-hidden><span>drop to send 📷</span></div>}
       {viewing && <ImageViewer src={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
