@@ -5,7 +5,7 @@
 <style>
 /* CONCEPT 5 — NIGHT SHIFT × STICKERS
    Concept 1's world (clock-driven sky, rolling mint grid floor, outlined CYPHER) with concept 2's sticker layer on top.
-   Cypher is alive: he breathes, blinks, flicks an ear, sways his tail and leans toward your cursor. Click him: boop.
+   Cypher stands still on the floor; click him and he answers in the chat sticker.
    His pixel self lives in a sticker chat bubble and comments on the time of day. All key content sits right of the icons. */
 #sky { position:absolute; inset:0; width:100%; height:100%; }
 .floor { position:absolute; left:-20%; right:-20%; bottom:-6vh; height:44vh; perspective:40vh; perspective-origin:62% 0; overflow:hidden;
@@ -16,7 +16,7 @@
 .horizon { position:absolute; left:0; right:0; bottom:38vh; height:2px; background:linear-gradient(90deg, transparent 20%, rgba(124,242,176,.9) 60%, transparent); box-shadow:0 0 30px 6px rgba(124,242,176,.3); }
 .ghost { position:absolute; left:41vw; top:9vh; width:57vw; }
 .ghost path { fill:rgba(124,242,176,.04); stroke:rgba(124,242,176,.3); stroke-width:.8; vector-effect:non-scaling-stroke; }
-#cy { position:absolute; left:39vw; bottom:4vh; height:88vh; width:calc(88vh * .66); z-index:4; cursor:pointer; }
+#cy { position:absolute; left:calc(39vw + 4vh); bottom:4vh; height:88vh; z-index:4; cursor:pointer; filter:drop-shadow(0 0 2.2vh rgba(124,242,176,.25)); }
 .shadow { position:absolute; left:calc(39vw + 12vh); bottom:3vh; width:34vh; height:5vh; border-radius:50%; background:radial-gradient(rgba(0,0,0,.55), transparent 70%); z-index:3; }
 
 .clockst { right:4vw; top:7vh; z-index:6; }
@@ -36,7 +36,7 @@
 <div class="floor"><i></i></div>
 <div class="ghost" id="ghost"></div>
 <div class="shadow"></div>
-<canvas id="cy"></canvas>
+<img id="cy" src="../assets/cypher-fullbody.webp" alt="">
 
 <div class="st clockst paper" data-d=".35"><span class="tape tr"></span><div class="big" id="t">00<i>:</i>00</div><div class="sub" id="d"></div></div>
 <div class="st status paper" data-d=".3"><b class="dot"></b><span id="say">locked in</span></div>
@@ -52,13 +52,12 @@
 <script src="../assets/kit.js"></script>
 <script src="../assets/sky.js"></script>
 <script src="../assets/mark.js"></script>
-<script src="../assets/puppet.js"></script>
 <script src="../assets/stickers.js"></script>
 <script>
 document.getElementById("ghost").innerHTML = CYPHER_MARK();
 document.getElementById("logo").innerHTML = CYPHER_MARK();
 const sky = SKY(document.getElementById("sky"));
-const cyEl = document.getElementById("cy"), cy = PUPPET(cyEl);
+const cyEl = document.getElementById("cy");
 const stickers = STICKERS.init();
 const fx = STICKERS.sparkles(document.getElementById("fx"));
 
@@ -80,14 +79,12 @@ function paint() {
 let mood = paint(); setInterval(() => { mood = paint(); }, 1000);
 setInterval(() => { li = (li + 1) % mood[2].length; document.getElementById("chat").textContent = mood[2][li]; STICKERS.pop(document.querySelector(".chat")); }, 6000);
 
-addEventListener("click", (e) => { if (cy.hit(e.clientX, e.clientY)) { cy.boop(); fx.burst(e.clientX, e.clientY, 14);
+cyEl.addEventListener("click", (e) => { { fx.burst(e.clientX, e.clientY, 14);
   document.getElementById("chat").textContent = ["hehe", "boop received", ">///<", "again!!"][Math.floor(Math.random() * 4)]; STICKERS.pop(document.querySelector(".chat")); } });
 
 KIT.loop((t, dt) => {
   const m = KIT.m, px = m.sx - .5, py = m.sy - .5;
   sky.draw(t, m.sx, m.sy);
-  cy.look = Math.max(-1, Math.min(1, (m.sx - .55) * 2.2)); cy.draw(t, dt);
-  cyEl.style.transform = `translate(${-px * 2.2}vw, ${-py * 1}vh)`;
   document.getElementById("ghost").style.transform = `translate(${-px * .8}vw, ${-py * .6}vh)`;
   STICKERS.tick(stickers, t, px, py); fx.tick(dt);
 });
