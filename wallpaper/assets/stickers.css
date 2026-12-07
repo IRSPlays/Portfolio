@@ -1,0 +1,27 @@
+/* Sticker kit: die-cut art, paper and ink cards, washi tape. Shared by the hybrid wallpapers. */
+.st { position:absolute; transform-origin:50% 50%; will-change:transform; }
+.st.face img, .st.cut img { width:100%; pointer-events:none;
+  filter:drop-shadow(.42vh 0 0 #f4f8ff) drop-shadow(-.42vh 0 0 #f4f8ff) drop-shadow(0 .42vh 0 #f4f8ff) drop-shadow(0 -.42vh 0 #f4f8ff)
+         drop-shadow(.16vh 0 0 var(--ink)) drop-shadow(-.16vh 0 0 var(--ink)) drop-shadow(0 .16vh 0 var(--ink)) drop-shadow(0 -.16vh 0 var(--ink))
+         drop-shadow(.6vh 1.2vh 0 rgba(11,20,32,.5)); }
+.st.face { cursor:pointer; }
+.st.paper { padding:1.6vh 2.4vh; background:var(--paper); color:var(--ink); border:.35vh solid var(--ink); border-radius:1.8vh; box-shadow:.8vh .8vh 0 var(--mint); }
+.st.ink { padding:2vh 2.6vh; background:var(--ink); color:var(--mint); border-radius:1.8vh; box-shadow:0 0 0 .45vh #f4f8ff, .8vh 1.3vh 0 .45vh rgba(11,20,32,.55); }
+.st.asi { width:7vh; padding:1.4vh 1.6vh; }
+.st.asi img { width:100%; }
+.st .big { font:800 11vh/.86 var(--f-display); letter-spacing:-.05em; }
+.st .big i { font-style:normal; color:#2fbf71; }
+.st .sub { font:700 1.7vh var(--f-mono); letter-spacing:.24em; margin-top:1.2vh; opacity:.7; }
+.st.status { display:flex; align-items:center; gap:1.2vh; font:800 2.6vh var(--f-display); letter-spacing:-.02em; padding:1.2vh 2.2vh; }
+.st .dot { width:1.3vh; height:1.3vh; border-radius:50%; background:#2fbf71; box-shadow:0 0 0 .25vh var(--ink); animation:dotp 1.6s ease-in-out infinite; }
+@keyframes dotp { 50% { transform:scale(.6); opacity:.6; } }
+.st.chat { display:flex; align-items:center; gap:1.4vh; padding:1vh 2.2vh 1vh 1vh; border-radius:2vh 2vh 2vh .4vh; font:800 2.4vh var(--f-display); letter-spacing:-.02em; max-width:34vh; }
+.st.chat .px { width:7.5vh; height:7.5vh; image-rendering:pixelated; border-radius:1vh; background:#10233a; border:.3vh solid var(--ink); flex:none; }
+.st.chat small { display:block; font:700 1.2vh var(--f-mono); letter-spacing:.24em; text-transform:uppercase; opacity:.55; }
+.st .tape { position:absolute; width:9vh; height:2.6vh; background:repeating-linear-gradient(45deg, rgba(124,242,176,.85) 0 .8vh, rgba(238,243,234,.85) .8vh 1.6vh); box-shadow:0 .2vh .4vh rgba(0,0,0,.25); z-index:2; }
+.st .tape.tl { left:-2.6vh; top:-1vh; rotate:-32deg; } .st .tape.tr { right:-2.6vh; top:-1.2vh; rotate:30deg; }
+.st .tape.tc { left:50%; top:-1.3vh; translate:-50% 0; rotate:-3deg; }
+.st.logo .cmark { width:100%; }
+.st.pop { animation:stpop .55s cubic-bezier(.34,1.56,.64,1); }
+@keyframes stpop { 35% { scale:.86; } 100% { scale:1; } }
+.st.lift { z-index:20 !important; }

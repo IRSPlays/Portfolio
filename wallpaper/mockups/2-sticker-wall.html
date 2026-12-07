@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cypher · Sticker Wall</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* CONCEPT 2 — STICKER WALL
+   The /connect page as a desktop: Cypher is a big die-cut sticker slapped on a grid-paper night sky, his moods float
+   around him as smaller stickers. Hover lifts a sticker, click peels it and slaps it back with a new face.
+   Every few seconds one of them changes expression on its own. */
+#sky { position:absolute; inset:0; width:100%; height:100%; }
+.paper { position:absolute; inset:0; background-image:linear-gradient(rgba(124,242,176,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(124,242,176,.07) 1px, transparent 1px);
+  background-size:4.4vh 4.4vh; -webkit-mask:radial-gradient(ellipse 70% 80% at 50% 50%, #000 40%, transparent); mask:radial-gradient(ellipse 70% 80% at 50% 50%, #000 40%, transparent); }
+
+.st { position:absolute; transform-origin:50% 50%; transition:filter .35s ease; cursor:pointer; will-change:transform; }
+.st img { width:100%; pointer-events:none;
+  filter:drop-shadow(.42vh 0 0 #f4f8ff) drop-shadow(-.42vh 0 0 #f4f8ff) drop-shadow(0 .42vh 0 #f4f8ff) drop-shadow(0 -.42vh 0 #f4f8ff)
+         drop-shadow(.18vh 0 0 var(--ink)) drop-shadow(-.18vh 0 0 var(--ink)) drop-shadow(0 .18vh 0 var(--ink)) drop-shadow(0 -.18vh 0 var(--ink))
+         drop-shadow(.6vh 1.2vh 0 rgba(11,20,32,.55)); }
+.st.lift img { filter:drop-shadow(.42vh 0 0 #f4f8ff) drop-shadow(-.42vh 0 0 #f4f8ff) drop-shadow(0 .42vh 0 #f4f8ff) drop-shadow(0 -.42vh 0 #f4f8ff)
+         drop-shadow(.18vh 0 0 var(--ink)) drop-shadow(-.18vh 0 0 var(--ink)) drop-shadow(0 .18vh 0 var(--ink)) drop-shadow(0 -.18vh 0 var(--ink))
+         drop-shadow(1.6vh 3vh 1.2vh rgba(11,20,32,.5)); }
+.st .tape { position:absolute; width:9vh; height:2.6vh; background:repeating-linear-gradient(45deg, rgba(124,242,176,.85) 0 .8vh, rgba(238,243,234,.85) .8vh 1.6vh); opacity:.9; box-shadow:0 .2vh .4vh rgba(0,0,0,.25); }
+
+#main { left:64%; top:5vh; height:90vh; width:calc(90vh * 1005 / 1800); margin-left:calc(-90vh * 1005 / 1800 / 2); }
+#main img { height:100%; }
+.logo { width:24vw; color:var(--mint); padding:2.4vh 3vh; background:var(--ink); border:.35vh solid var(--ink); border-radius:2vh;
+  box-shadow:0 0 0 .5vh #f4f8ff, .9vh 1.4vh 0 .5vh rgba(11,20,32,.55); }
+.logo .tape { left:-2vh; top:-1vh; rotate:-32deg; }
+.clockst { right:5vw; top:9vh; padding:2vh 3.2vh 2.4vh; background:var(--paper); color:var(--ink); border:.35vh solid var(--ink); border-radius:2vh; box-shadow:.9vh .9vh 0 var(--mint); text-align:left; }
+.clockst .t { font:800 12vh/.85 var(--f-display); letter-spacing:-.05em; }
+.clockst .t i { font-style:normal; color:#2fbf71; }
+.clockst .d { font:700 1.8vh var(--f-mono); letter-spacing:.24em; margin-top:1.4vh; opacity:.7; }
+.clockst .tape { right:-2.4vh; top:-1.2vh; rotate:28deg; }
+.note { position:absolute; font:3.6vh var(--f-hand); color:rgba(238,243,234,.78); pointer-events:none; }
+.asi { width:7vh; padding:1.4vh 1.6vh; background:var(--ink); border-radius:1vh; box-shadow:0 0 0 .4vh #f4f8ff; }
+.asi img { filter:none !important; }
+.pop { animation:pop .55s cubic-bezier(.34,1.56,.64,1); }
+@keyframes pop { 0% { scale:1; } 35% { scale:.82; } 100% { scale:1; } }
+.peel { animation:peel .7s cubic-bezier(.6,0,.3,1); }
+@keyframes peel { 0% { scale:1; } 40% { scale:1.18; opacity:.0; } 41% { scale:1.3; opacity:0; } 100% { scale:1; opacity:1; } }
+.burst { position:absolute; width:1vh; height:1vh; pointer-events:none; }
+.burst i { position:absolute; width:1.2vh; height:1.2vh; background:var(--mint); clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%); animation:fly .7s ease-out forwards; }
+@keyframes fly { to { transform:translate(var(--x), var(--y)) scale(.2) rotate(120deg); opacity:0; } }
+.tag.url { right:4vw; bottom:4vh; }
+</style></head>
+<body>
+<canvas id="sky"></canvas>
+<div class="paper"></div>
+<div id="wall"></div>
+<div class="note" style="left:33vw;top:62vh;rotate:-5deg">that's me!! (the fox) →</div>
+<div class="note" style="right:6vw;top:33vh;rotate:-3deg">click my faces :3</div>
+<div class="tag url">HAZCREATES.DEV/CONNECT</div>
+
+<script src="../assets/kit.js"></script>
+<script src="../assets/sky.js"></script>
+<script src="../assets/mark.js"></script>
+<script>
+const sky = SKY(document.getElementById("sky"));
+sky.set({ glow: .55 });
+const wall = document.getElementById("wall");
+const FACES = ["happy", "smirk", "excited", "locked-in", "wise", "panic", "cooked", "thankful", "puzzled", "base"];
+
+// [kind, x(vw), y(vh), size(vh), rot, depth]
+const LAYOUT = [
+  ["face", 39, 82, 14, 9, .9], ["face", 42, 42, 13, -12, .6], ["face", 84, 47, 14, -9, .8],
+  ["face", 93, 44, 10, 13, .7], ["face", 85, 66, 9, 10, 1],
+];
+const stickers = [];
+function make(cls, html, x, y, rot, depth) {
+  const el = document.createElement("div"); el.className = `st ${cls}`; el.innerHTML = html;
+  el.style.left = x; el.style.top = y; wall.appendChild(el);
+  const s = { el, rot, depth, phase: Math.random() * 6.28, lift: 0 }; stickers.push(s);
+  el.addEventListener("mouseenter", () => el.classList.add("lift"));
+  el.addEventListener("mouseleave", () => el.classList.remove("lift"));
+  return s;
+}
+const logo = make("logo", `<span class="tape"></span>${CYPHER_MARK()}`, "auto", "auto", -4, .4); logo.el.style.right = "4vw"; logo.el.style.bottom = "9vh";
+const clk = make("clockst", `<span class="tape"></span><div class="t" id="t">00<i>:</i>00</div><div class="d" id="d"></div>`, "auto", "9vh", 3, .4);
+clk.el.style.right = "4vw";
+const asi = make("asi", `<img src="../assets/asirive.png">`, "auto", "auto", -6, .3); asi.el.style.right = "1.6vw"; asi.el.style.top = "57vh";
+const main = make("", `<img src="../assets/cypher-fullbody.webp">`, "59%", "5vh", -2.5, .15); main.el.id = "main";
+
+const faces = LAYOUT.map(([, x, y, size, rot, depth], i) => {
+  const s = make("face", `<img src="../assets/head-${FACES[i]}.webp">`, `${x}vw`, `${y}vh`, rot, depth);
+  s.el.style.width = `${size}vh`; s.face = i; s.el.style.translate = "-50% -50%";
+  s.el.addEventListener("click", (e) => swap(s, true, e));
+  return s;
+});
+function burst(x, y) {
+  const b = document.createElement("div"); b.className = "burst"; b.style.left = x + "px"; b.style.top = y + "px";
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, r = 60 + Math.random() * 50; const it = document.createElement("i");
+    it.style.setProperty("--x", Math.cos(a) * r + "px"); it.style.setProperty("--y", Math.sin(a) * r + "px"); b.appendChild(it); }
+  document.body.appendChild(b); setTimeout(() => b.remove(), 800);
+}
+function swap(s, peel, e) {
+  const used = new Set(faces.map((f) => f.face)); let n; do { n = Math.floor(Math.random() * FACES.length); } while (used.has(n));
+  s.face = n; const cls = peel ? "peel" : "pop";
+  s.el.classList.remove("pop", "peel"); void s.el.offsetWidth; s.el.classList.add(cls);
+  setTimeout(() => { s.el.querySelector("img").src = `../assets/head-${FACES[n]}.webp`; }, peel ? 300 : 180);
+  if (e) burst(e.clientX, e.clientY);
+}
+setInterval(() => swap(faces[Math.floor(Math.random() * faces.length)], false), 4200);
+
+const pad = (n) => String(n).padStart(2, "0");
+const paintClock = () => { const c = KIT.clock(); document.getElementById("t").innerHTML = `${c.hh}<i>:</i>${c.mm}`; document.getElementById("d").textContent = `${c.day} · ${c.date}`; }; paintClock(); setInterval(paintClock, 1000);
+
+KIT.loop((t) => {
+  const m = KIT.m; sky.draw(t, m.sx, m.sy);
+  const px = m.sx - .5, py = m.sy - .5;
+  for (const s of stickers) {
+    const bob = Math.sin(t * .9 + s.phase) * .7 * s.depth, sway = Math.sin(t * .6 + s.phase) * 1.4 * s.depth;
+    const lifted = s.el.classList.contains("lift");
+    s.el.style.transform = `translate(${-px * 3 * s.depth}vw, ${-py * 2 * s.depth + bob}vh) rotate(${s.rot + sway}deg) scale(${lifted ? 1.06 : 1})`;
+  }
+});
+</script>
+</body></html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cypher · Neon Rooftop</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* CONCEPT 3 — NEON ROOFTOP
+   Cinematic. Cypher stands on a rooftop at dusk over a three-layer city. Power lines (the site's wires) carry mint
+   signal pulses across the frame, windows flicker on and off, a neon CYPHER sign buzzes on the tower behind him,
+   and fireflies drift up from the street. The cursor is a gentle camera pan. */
+#sky { position:absolute; inset:0; width:100%; height:100%; }
+#city { z-index:1; }
+.neon { position:absolute; z-index:2; width:23vw; padding:1.6vh 2vw; border:.4vh solid #1b2a3c; border-radius:1vh; background:rgba(6,12,20,.86);
+  box-shadow:0 0 0 .3vh #05090f, 0 2vh 4vh rgba(0,0,0,.5); }
+.neon svg path { fill:none; stroke:#bfffe0; stroke-width:2.2; vector-effect:non-scaling-stroke; }
+.neon svg { filter:drop-shadow(0 0 .3vh #7cf2b0) drop-shadow(0 0 1.2vh #7cf2b0) drop-shadow(0 0 3vh rgba(124,242,176,.8)); transition:opacity .04s; }
+.neon .legs { position:absolute; bottom:-7vh; width:.6vh; height:7vh; background:#141f2c; }
+.neon.off svg { opacity:.18; filter:none; }
+.neon .glow { position:absolute; inset:-60% -30%; background:radial-gradient(closest-side, rgba(124,242,176,.22), transparent); z-index:-1; transition:opacity .04s; }
+.neon.off .glow { opacity:.1; }
+#wires { z-index:3; }
+#wires path.w { fill:none; stroke:#060b12; stroke-width:3; }
+#wires path.p { fill:none; stroke:#7cf2b0; stroke-width:4; stroke-linecap:round; filter:drop-shadow(0 0 6px #7cf2b0); }
+.roof { position:absolute; left:0; right:0; bottom:0; height:16vh; z-index:4; background:linear-gradient(#0a121c, #05090f); border-top:.5vh solid #1d2d3f; }
+.roof::before { content:""; position:absolute; left:6vw; top:-9vh; width:5vh; height:9vh; background:#0a121c; box-shadow:7vh 2vh 0 -1vh #0a121c; }
+.roof::after { content:""; position:absolute; right:44vw; top:-14vh; width:1.2vh; height:14vh; background:#0a121c; box-shadow:0 0 0 0 #0a121c; }
+.antenna-led { position:absolute; right:calc(44vw - .2vh); bottom:calc(16vh + 14vh); width:1.6vh; height:1.6vh; border-radius:50%; background:#ff5d6c; box-shadow:0 0 2vh #ff5d6c; z-index:4; animation:led 2.4s steps(1) infinite; }
+@keyframes led { 60% { opacity:.1; box-shadow:none; } }
+.fox { position:absolute; left:66vw; bottom:12vh; height:80vh; z-index:5; transform-origin:50% 100%; }
+.fox img { height:100%; filter:drop-shadow(-1.2vh 0 2.4vh rgba(255,170,190,.25)) drop-shadow(1vh 0 2vh rgba(124,242,176,.3)); }
+#flies { z-index:6; }
+.hud { position:absolute; right:3vw; top:4vh; z-index:7; text-align:right; }
+.hud .t { font:800 8vh/1 var(--f-display); letter-spacing:-.04em; color:var(--paper); text-shadow:0 0 3vh rgba(124,242,176,.35); }
+.hud .t i { font-style:normal; color:var(--mint); }
+.hud .d { font:700 1.7vh var(--f-mono); letter-spacing:.28em; color:rgba(124,242,176,.75); margin-top:.6vh; }
+.asi { position:absolute; left:45vw; bottom:5vh; width:3.4vh; z-index:7; }
+.grain { position:absolute; inset:-50%; z-index:8; pointer-events:none; opacity:.07; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain .5s steps(4) infinite; }
+@keyframes grain { 25% { transform:translate(-3%,2%); } 50% { transform:translate(2%,-3%); } 75% { transform:translate(-1%,-2%); } }
+.vignette { position:absolute; inset:0; z-index:8; pointer-events:none; background:radial-gradient(ellipse 80% 75% at 50% 45%, transparent 55%, rgba(3,7,12,.6)); }
+</style></head>
+<body>
+<canvas id="sky"></canvas>
+<canvas class="layer" id="city"></canvas>
+<div class="neon" id="neon"><div class="glow"></div><span class="legs" style="left:20%"></span><span class="legs" style="right:20%"></span></div>
+<svg class="layer" id="wires" viewBox="0 0 1920 1080" preserveAspectRatio="none"></svg>
+<div class="roof"></div><div class="antenna-led"></div>
+<div class="fox" id="fox"><img src="../assets/cypher-fullbody.webp" alt=""></div>
+<canvas class="layer" id="flies"></canvas>
+<div class="hud"><div class="t" id="t">00<i>:</i>00</div><div class="d" id="d"></div></div>
+<img class="asi" src="../assets/asirive.png" alt="">
+<div class="grain"></div><div class="vignette"></div>
+
+<script src="../assets/kit.js"></script>
+<script src="../assets/sky.js"></script>
+<script src="../assets/mark.js"></script>
+<script>
+const sky = SKY(document.getElementById("sky"), { lift: -.08 });
+sky.set({ glow: .95 });
+const neon = document.getElementById("neon"); neon.insertAdjacentHTML("beforeend", CYPHER_MARK());
+
+// ---- city: three silhouette layers drawn once, windows flicker on a timer ----
+const city = document.getElementById("city"), cg = city.getContext("2d");
+const LAYERS = [{ c: "#2a2f55", h: [.18, .34], w: [40, 90], d: .25, win: .05 }, { c: "#151c33", h: [.24, .46], w: [60, 130], d: .5, win: .12 }, { c: "#0a1020", h: [.3, .58], w: [90, 170], d: .85, win: .2 }];
+let B = [], W = [];
+function buildCity() {
+  city.width = innerWidth * 1.15; city.height = innerHeight; B = []; W = [];
+  LAYERS.forEach((L, li) => { let x = -40;
+    while (x < city.width) { const w = L.w[0] + Math.random() * (L.w[1] - L.w[0]), h = city.height * (L.h[0] + Math.random() * (L.h[1] - L.h[0]));
+      const b = { li, x, w, h, y: city.height - h }; B.push(b);
+      for (let wy = b.y + 14; wy < city.height - 10; wy += 16) for (let wx = x + 8; wx < x + w - 8; wx += 12) if (Math.random() < L.win) W.push({ li, x: wx, y: wy, on: Math.random() < .7, c: Math.random() < .15 ? "#7cf2b0" : "#ffd89a" });
+      x += w + Math.random() * 14; } });
+  // the tall tower that carries the neon sign
+  const tw = { li: 1, x: city.width * .43, w: innerWidth * .24, h: city.height * .56 }; tw.y = city.height - tw.h; B.push(tw); neonTower = tw;
+}
+let neonTower; buildCity(); addEventListener("resize", buildCity);
+setInterval(() => { for (let i = 0; i < 6; i++) { const w = W[Math.floor(Math.random() * W.length)]; if (w) w.on = !w.on; } }, 500);
+function drawCity(px) {
+  cg.clearRect(0, 0, city.width, city.height);
+  LAYERS.forEach((L, li) => { const off = -px * 60 * L.d - innerWidth * .07;
+    cg.fillStyle = L.c; for (const b of B) if (b.li === li) cg.fillRect(b.x + off, b.y, b.w, b.h);
+    for (const w of W) if (w.li === li && w.on) { cg.fillStyle = w.c; cg.globalAlpha = .35 + L.d * .5; cg.fillRect(w.x + off, w.y, 4, 6); }
+    cg.globalAlpha = 1;
+    const fog = cg.createLinearGradient(0, city.height * .5, 0, city.height); fog.addColorStop(0, "rgba(242,153,168,0)"); fog.addColorStop(1, `rgba(242,153,168,${.10 * (1 - L.d)})`);
+    cg.fillStyle = fog; cg.fillRect(0, 0, city.width, city.height); });
+  const off = -px * 60 * .5 - innerWidth * .07;
+  neon.style.left = `${neonTower.x + off + neonTower.w * .07}px`; neon.style.top = `${neonTower.y - innerHeight * .17}px`; neon.style.width = `${neonTower.w * .86}px`;
+}
+// neon flicker: mostly steady, now and then a stutter
+(function flick() { const r = Math.random(); if (r < .3) { let n = 2 + Math.floor(Math.random() * 4); const f = () => { neon.classList.toggle("off"); if (--n > 0) setTimeout(f, 40 + Math.random() * 90); else neon.classList.remove("off"); }; f(); }
+  setTimeout(flick, 1800 + Math.random() * 3200); })();
+
+// ---- power lines with signal pulses ----
+const svg = document.getElementById("wires"), NS = "http://www.w3.org/2000/svg";
+const LINES = ["M-20 210 Q 520 330 980 250 T 1960 300", "M-20 250 Q 600 390 1040 300 T 1960 350", "M-20 140 Q 700 260 1200 170 T 1960 200"];
+const pulses = LINES.map((d, i) => { const w = document.createElementNS(NS, "path"); w.setAttribute("d", d); w.setAttribute("class", "w"); svg.appendChild(w);
+  const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("class", "p"); svg.appendChild(p);
+  const len = p.getTotalLength(); p.style.strokeDasharray = `60 ${len}`; return { p, len, pos: Math.random() * len, v: 260 + i * 90, wait: i * 1.3 }; });
+
+// ---- fireflies ----
+const fl = document.getElementById("flies"), fg = fl.getContext("2d"); let F = [];
+const fitF = () => { fl.width = innerWidth; fl.height = innerHeight; F = Array.from({ length: 46 }, () => ({ x: Math.random() * innerWidth, y: innerHeight * (.55 + Math.random() * .5), z: Math.random(), p: Math.random() * 6.28 })); };
+fitF(); addEventListener("resize", fitF);
+
+const paintClock = () => { const c = KIT.clock(); document.getElementById("t").innerHTML = `${c.hh}<i>:</i>${c.mm}`; document.getElementById("d").textContent = `${c.day} · ${c.date}`; }; paintClock(); setInterval(paintClock, 1000);
+const fox = document.getElementById("fox");
+KIT.loop((t, dt) => {
+  const m = KIT.m, px = m.sx - .5, py = m.sy - .5;
+  sky.draw(t, m.sx, m.sy); drawCity(px);
+  svg.style.transform = `translate(${-px * 2.2}vw, ${-py * 1}vh) scale(1.06)`;
+  for (const q of pulses) { if (q.wait > 0) { q.wait -= dt; q.p.style.opacity = 0; continue; } q.pos += q.v * dt; q.p.style.opacity = 1;
+    q.p.style.strokeDashoffset = -q.pos; if (q.pos > q.len) { q.pos = -60; q.wait = 1 + Math.random() * 3; } }
+  fox.style.transform = `translate(${-px * 3.2}vw, ${-py * 1.2}vh) scaleY(${1 + Math.sin(t * 1.5) * .005})`;
+  fg.clearRect(0, 0, fl.width, fl.height);
+  for (const f of F) { f.y -= (8 + f.z * 18) * dt; f.x += Math.sin(t * .8 + f.p) * 12 * dt; if (f.y < innerHeight * .25) { f.y = innerHeight * 1.05; f.x = Math.random() * innerWidth; }
+    const a = (.4 + .6 * Math.max(0, Math.sin(t * 2 + f.p))) * Math.min(1, (f.y - innerHeight * .25) / (innerHeight * .2)), r = 1.5 + f.z * 2.5;
+    const g = fg.createRadialGradient(f.x - px * 60 * f.z, f.y, 0, f.x - px * 60 * f.z, f.y, r * 5); g.addColorStop(0, `rgba(210,255,200,${a})`); g.addColorStop(1, "rgba(124,242,176,0)");
+    fg.fillStyle = g; fg.beginPath(); fg.arc(f.x - px * 60 * f.z, f.y, r * 5, 0, 6.28); fg.fill(); }
+});
+</script>
+</body></html>

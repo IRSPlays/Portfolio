@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cypher · Signal</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* CONCEPT 4 — SIGNAL
+   Music-reactive. Wallpaper Engine streams your system audio (64 bands per ear) to the page. Cypher stands on a
+   glowing platform inside a radial spectrum; bass kicks the logo, the platform and the sky. His mood bubble follows
+   the room: silence → asleep, chill → vibing, loud → hyped. Outside Wallpaper Engine a demo beat plays instead. */
+#sky { position:absolute; inset:0; width:100%; height:100%; }
+#viz { z-index:2; }
+.mark { position:absolute; left:62%; top:50%; width:60vw; translate:-50% -50%; z-index:1; color:var(--mint); opacity:.11; }
+.fox { position:absolute; left:62%; bottom:9vh; height:80vh; translate:-50% 0; z-index:4; transform-origin:50% 100%; }
+.fox img { height:100%; filter:drop-shadow(0 0 calc(1vh + var(--b, 0) * 4vh) rgba(124,242,176,.55)); }
+.bubble { position:absolute; left:calc(62% + 12vh); top:9vh; z-index:5; display:flex; align-items:center; gap:1.4vh; padding:1vh 2.2vh 1vh 1vh; background:var(--paper); color:var(--ink);
+  border:.35vh solid var(--ink); border-radius:2vh 2vh 2vh .4vh; box-shadow:.7vh .7vh 0 var(--mint); font:800 2.8vh var(--f-display); letter-spacing:-.02em; rotate:-3deg; transition:transform .4s cubic-bezier(.34,1.56,.64,1); }
+.bubble img { width:6.4vh; height:6.4vh; object-fit:contain; }
+.bubble small { display:block; font:700 1.3vh var(--f-mono); letter-spacing:.2em; opacity:.6; text-transform:uppercase; }
+.bubble.pop { transform:scale(1.12) rotate(4deg); }
+.np { position:absolute; right:3vw; bottom:30vh; text-align:right; z-index:6; font:700 1.6vh var(--f-mono); letter-spacing:.24em; color:rgba(124,242,176,.8); }
+.np b { display:block; font:800 4.4vh var(--f-display); letter-spacing:-.03em; color:var(--paper); margin-top:.6vh; text-transform:none; }
+.asi { position:absolute; right:2vw; top:40vh; width:3.4vh; z-index:6; }
+.clock { position:absolute; right:4vw; top:5vh; z-index:6; font:800 5vh var(--f-display); letter-spacing:-.04em; }
+.clock i { font-style:normal; color:var(--mint); }
+</style></head>
+<body>
+<canvas id="sky"></canvas>
+<div class="mark" id="mark"></div>
+<canvas class="layer" id="viz"></canvas>
+<div class="fox" id="fox"><img src="../assets/cypher-fullbody.webp" alt=""></div>
+<div class="bubble" id="bubble"><img id="face" src="../assets/head-wise.webp" alt=""><div><small id="lvl">quiet</small><span id="say">zzz… wake me for the drop</span></div></div>
+<div class="np"><span id="src">DEMO BEAT · 120 BPM</span><b>hazcreates.dev</b></div>
+<img class="asi" src="../assets/asirive.png" alt="">
+<div class="clock" id="clock"></div>
+
+<script src="../assets/kit.js"></script>
+<script src="../assets/sky.js"></script>
+<script src="../assets/mark.js"></script>
+<script>
+document.getElementById("mark").innerHTML = CYPHER_MARK();
+const sky = SKY(document.getElementById("sky"));
+const N = 64; let bands = new Float32Array(N), live = false;
+
+// Wallpaper Engine hands us 128 values: 64 bands for the left ear, then 64 for the right.
+if (window.wallpaperRegisterAudioListener) window.wallpaperRegisterAudioListener((a) => {
+  live = true; for (let i = 0; i < N; i++) bands[i] = Math.min(1, (a[i] + a[i + N]) / 2);
+  document.getElementById("src").textContent = "LIVE · SYSTEM AUDIO";
+});
+// demo: a four-on-the-floor kick, hats and a wandering melody band
+function demo(t) {
+  const beat = (t * 2) % 1, kick = Math.exp(-beat * 9), hat = Math.exp(-((t * 4) % 1) * 18) * .5, phrase = (Math.sin(t * .35) + 1) / 2;
+  for (let i = 0; i < N; i++) { const f = i / N;
+    bands[i] = Math.min(1, kick * Math.exp(-f * 14) * 1.1 + hat * Math.exp(-((f - .8) ** 2) / .02) + phrase * .45 * Math.exp(-((f - (.25 + .2 * Math.sin(t * .7))) ** 2) / .01) * (0.6 + 0.4 * Math.sin(t * 7 + i)) + .05 * Math.random()); }
+}
+
+const viz = document.getElementById("viz"), g = viz.getContext("2d");
+const fit = () => { viz.width = innerWidth; viz.height = innerHeight; }; fit(); addEventListener("resize", fit);
+const smooth = new Float32Array(N); let bassAvg = 0, loud = 0;
+
+const MOODS = [[.06, "wise", "quiet", "zzz… wake me for the drop"], [.22, "smirk", "chill", "this one's a vibe"], [.4, "happy", "groovin'", "okay okay I see you"], [9, "excited", "hyped", "TURN IT UP!!"]];
+let mood = -1;
+const fox = document.getElementById("fox"), mark = document.getElementById("mark"), bubble = document.getElementById("bubble");
+const paintClock = () => { const c = KIT.clock(); document.getElementById("clock").innerHTML = `${c.hh}<i>:</i>${c.mm}`; }; paintClock(); setInterval(paintClock, 1000);
+
+KIT.loop((t, dt) => {
+  if (!live) demo(t);
+  let sum = 0; for (let i = 0; i < N; i++) { smooth[i] += (bands[i] - smooth[i]) * (bands[i] > smooth[i] ? .6 : .12); sum += smooth[i]; }
+  const bass = (smooth[0] + smooth[1] + smooth[2] + smooth[3]) / 4; bassAvg += (bass - bassAvg) * .05; const kick = Math.max(0, bass - bassAvg * 1.05);
+  loud += (sum / N - loud) * .02;
+  const m = KIT.m; sky.set({ energy: Math.min(1, kick * 2.2) }); sky.draw(t, m.sx, m.sy);
+
+  const W = viz.width, H = viz.height, cx = W * .62, cy = H * .5, R = H * .3 * (1 + kick * .12);
+  g.clearRect(0, 0, W, H);
+  // radial spectrum ring
+  g.lineCap = "round";
+  for (let i = 0; i < N * 2; i++) { const v = smooth[i < N ? i : N * 2 - 1 - i], a = i / (N * 2) * Math.PI * 2 - Math.PI / 2, len = 8 + v * H * .16;
+    g.strokeStyle = `rgba(124,242,176,${.25 + v * .75})`; g.lineWidth = Math.max(2, H * .006);
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.lineTo(cx + Math.cos(a) * (R + len), cy + Math.sin(a) * (R + len)); g.stroke(); }
+  g.strokeStyle = "rgba(238,243,234,.25)"; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R - 10, 0, 6.29); g.stroke();
+  // equaliser skyline along the bottom, mirrored from the centre
+  const bw = W / (N * 2);
+  for (let i = 0; i < N * 2; i++) { const v = smooth[Math.abs(N - 1 - i) % N], h = 6 + v * H * .22;
+    const grd = g.createLinearGradient(0, H - h, 0, H); grd.addColorStop(0, "rgba(124,242,176,.9)"); grd.addColorStop(1, "rgba(124,242,176,.05)");
+    g.fillStyle = grd; g.fillRect(i * bw + 1, H - h, bw - 3, h); }
+  // platform
+  const py = H * .91, pr = H * (.2 + kick * .04);
+  const pg = g.createRadialGradient(cx, py, 0, cx, py, pr * 1.6); pg.addColorStop(0, `rgba(124,242,176,${.35 + kick})`); pg.addColorStop(1, "rgba(124,242,176,0)");
+  g.fillStyle = pg; g.beginPath(); g.ellipse(cx, py, pr * 1.6, pr * .35, 0, 0, 6.29); g.fill();
+  g.strokeStyle = `rgba(190,255,225,${.5 + kick})`; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, py, pr, pr * .2, 0, 0, 6.29); g.stroke();
+
+  fox.style.setProperty("--b", Math.min(1, kick * 3));
+  fox.style.transform = `translate(${-(m.sx - .5) * 2}vw, ${-kick * 1.2}vh) scale(${1 + kick * .02})`;
+  mark.style.opacity = .1 + Math.min(.35, kick * .9); mark.style.scale = 1 + kick * .04;
+  const mi = MOODS.findIndex((x) => loud < x[0]);
+  if (mi !== mood) { mood = mi; const [, face, lvl, say] = MOODS[mi]; document.getElementById("face").src = `../assets/head-${face}.webp`;
+    document.getElementById("lvl").textContent = lvl; document.getElementById("say").textContent = say; bubble.classList.add("pop"); setTimeout(() => bubble.classList.remove("pop"), 400); }
+});
+</script>
+</body></html>
