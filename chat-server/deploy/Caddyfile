@@ -1,0 +1,8 @@
+# /etc/caddy/Caddyfile — HTTPS front door for the chat server.
+# Caddy gets and renews the certificate for chat-api.hazcreates.dev by itself.
+chat-api.hazcreates.dev {
+	request_body {
+		max_size 16MB
+	}
+	reverse_proxy 127.0.0.1:8787
+}

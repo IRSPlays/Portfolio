@@ -1,0 +1,21 @@
+# /etc/systemd/system/cypher-chat.service
+[Unit]
+Description=Cypher chat server (hazcreates.dev/chat)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cypherchat
+Group=cypherchat
+WorkingDirectory=/opt/cypher-chat/chat-server
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning src/server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/cypher-chat/chat-server/data
+
+[Install]
+WantedBy=multi-user.target
