@@ -1,8 +1,8 @@
 // Browser-side media helpers: voice format choice, waveform bars, image shrinking.
 
-const VOICE_TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"];
-
-// Chrome/Firefox record Opus in WebM/Ogg; Safari only records AAC in MP4. "" = let the browser pick.
+// AAC in MP4 first: every browser (old iPhones included) can play it. Then Opus (Chrome/Firefox without AAC encoding),
+// then whatever MP4 the browser makes. "" = let the browser pick.
+const VOICE_TYPES = ["audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"];
 export function pickMime(isSupported: (t: string) => boolean): string {
   return VOICE_TYPES.find((t) => isSupported(t)) ?? "";
 }

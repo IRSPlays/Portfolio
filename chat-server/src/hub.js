@@ -33,7 +33,8 @@ export function createHub(cfg, store, { typingMs = 6000, pingMs = 25000 } = {}) 
       ws.on("pong", () => { ws.alive = true; });
       ws.on("message", (raw) => {
         let msg; try { msg = JSON.parse(raw); } catch { return; }
-        if (msg.t === "typing") setTyping(profileId, msg.on === true);
+        if (msg.t === "ping") ws.send(JSON.stringify({ t: "pong" }));
+        else if (msg.t === "typing") setTyping(profileId, msg.on === true);
         else if (msg.t === "read" && Number.isInteger(msg.upTo) && msg.upTo > 0) {
           store.setRead(profileId, msg.upTo);
           sendAll({ t: "read", profileId, upTo: store.getReads()[profileId] }, profileId);

@@ -26,8 +26,8 @@ export function createLimiter({ max = 5, windowMs = 600000, now = Date.now } = {
 }
 
 const mac = (payload, secret) => createHmac("sha256", secret).update(payload).digest();
-export function signSession(secret) {
-  const payload = b64(JSON.stringify({ v: 1, iat: Date.now() }));
+export function signSession(secret, now = Date.now()) {
+  const payload = b64(JSON.stringify({ v: 1, iat: now }));
   return `${payload}.${b64(mac(payload, secret))}`;
 }
 export function verifySession(token, secret) {
@@ -36,7 +36,10 @@ export function verifySession(token, secret) {
   if (!payload || !sig) return false;
   const want = mac(payload, secret), got = Buffer.from(sig, "base64url");
   if (got.length !== want.length || !timingSafeEqual(got, want)) return false;
-  try { return JSON.parse(Buffer.from(payload, "base64url").toString()).v === 1; } catch { return false; }
+  try {
+    const p = JSON.parse(Buffer.from(payload, "base64url").toString());
+    return p.v === 1 && typeof p.iat === "number" && Date.now() - p.iat < MAX_AGE * 1000;
+  } catch { return false; }
 }
 
 const flags = (cfg, maxAge) => ["Path=/", "HttpOnly", "Secure", "SameSite=Lax", `Max-Age=${maxAge}`, ...(cfg.cookieDomain ? [`Domain=${cfg.cookieDomain}`] : [])].join("; ");

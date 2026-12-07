@@ -22,11 +22,13 @@ export default function VoiceRecorder({ onSend, onActive, onError }: {
 
   async function start(locked: boolean) {
     setState("starting"); onActive(true);
+    let stream: MediaStream | null = null, ctx: AudioContext | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       const mime = pickMime((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t));
       const rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
-      const ctx = new AudioContext(), an = ctx.createAnalyser();
+      ctx = new AudioContext();
+      const an = ctx.createAnalyser();
       an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
       const buf = new Uint8Array(an.fftSize);
       const cur: Rec = { rec, stream, ctx, chunks: [], t0: performance.now(), raf: 0, mime: rec.mimeType || mime };
@@ -46,6 +48,8 @@ export default function VoiceRecorder({ onSend, onActive, onError }: {
       setState(locked || lockOnStart.current ? "locked" : "holding"); lockOnStart.current = false;
       if (wantStop.current !== null) { const send = wantStop.current; wantStop.current = null; finish(send); }
     } catch (e) {
+      stream?.getTracks().forEach((t) => t.stop()); // never leave the mic on after a failed start
+      void ctx?.close().catch(() => {});
       setState("idle"); onActive(false);
       const name = (e as DOMException)?.name;
       if (name === "NotAllowedError" || name === "SecurityError") { setBlocked(true); onError("mic blocked — allow it in your browser's site settings to send voice notes"); }

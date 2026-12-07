@@ -10,3 +10,6 @@ next-env.d.ts
 art-source/
 # local tooling
 .claude/
+
+# chat server config template (the real .env stays ignored)
+!chat-server/.env.example

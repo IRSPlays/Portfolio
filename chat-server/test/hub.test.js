@@ -73,3 +73,10 @@ test("broadcast reaches every socket; junk frames are ignored", async (t) => {
   assert.ok(await waitFor(wa, (m) => m.t === "msg" && m.m.text === "yo"));
   assert.ok(await waitFor(wb, (m) => m.t === "msg" && m.m.text === "yo"));
 });
+
+test("app-level ping gets a pong (client heartbeat)", async (t) => {
+  const { s, a, open, waitFor } = await start(); t.after(s.close);
+  const wa = await open(a.id); t.after(() => wa.close());
+  wa.send(JSON.stringify({ t: "ping" }));
+  assert.ok(await waitFor(wa, (m) => m.t === "pong"));
+});

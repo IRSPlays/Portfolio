@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/chat/api";
 import { connectSocket, type SocketStatus } from "@/lib/chat/socket";
 import { compressImage } from "@/lib/chat/media";
+import { syncQuery } from "@/lib/chat/sync";
 import type { Message, Pending, Profile, ServerEvent } from "@/lib/chat/types";
 
 const uid = () => crypto.randomUUID();
@@ -34,6 +35,7 @@ export function useChat(me: Profile) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const sock = useRef<ReturnType<typeof connectSocket> | null>(null);
   const lastId = useRef(0), sentRead = useRef(0), unread = useRef(0), typingOn = useRef(0);
+  const loaded = useRef<Message[]>([]), syncing = useRef(false), typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const merge = useCallback((incoming: Message[]) => {
     if (!incoming.length) return;
@@ -42,46 +44,62 @@ export function useChat(me: Profile) {
       for (const m of incoming) map.set(m.id, m);
       const arr = [...map.values()].sort((a, b) => a.id - b.id);
       lastId.current = arr.at(-1)?.id ?? 0;
+      loaded.current = arr;
       return arr;
     });
     const done = new Set(incoming.map((m) => m.clientId));
     setPending((p) => p.filter((x) => { if (done.has(x.clientId) && x.previewUrl) URL.revokeObjectURL(x.previewUrl); return !done.has(x.clientId); }));
   }, []);
 
-  const catchUp = useCallback(async () => {
-    for (let i = 0; i < 20; i++) {
-      const { messages: got, reads: r } = await api.messages({ after: lastId.current });
-      merge(got); setReads((old) => ({ ...old, ...r }));
-      if (got.length < 50) break;
-    }
+  // Runs on every socket open and whenever the tab wakes: first time → the latest page; after that → everything
+  // from the oldest loaded message on, so missed messages, deletes and reactions all land.
+  const sync = useCallback(async () => {
+    if (syncing.current) return;
+    syncing.current = true;
+    try {
+      const first = !loaded.current.length;
+      let q = syncQuery(loaded.current);
+      for (let i = 0; i < 40; i++) {
+        const { messages: got, reads: r } = await api.messages(q);
+        merge(got); setReads((old) => ({ ...old, ...r }));
+        if (first) { setHasMore(got.length === 50); break; }
+        if (got.length < 50) break;
+        q = { after: got[got.length - 1].id };
+      }
+    } catch {} finally { syncing.current = false; }
   }, [merge]);
 
   const setTitle = () => { document.title = unread.current ? `(${unread.current}) chat` : "chat"; };
 
   useEffect(() => {
-    let alive = true;
-    api.messages().then(({ messages: m, reads: r }) => {
-      if (!alive) return;
-      merge(m); setReads(r); setHasMore(m.length === 50);
-    }).catch(() => {});
+    const stopTyping = (pid: string) => { clearTimeout(typingTimers.current.get(pid)); typingTimers.current.delete(pid); setTyping((t) => t.filter((x) => x !== pid)); };
     const onEvent = (e: ServerEvent) => {
       if (e.t === "msg" || e.t === "update") {
         merge([e.m]);
         if (e.t === "msg" && e.m.profileId !== me.id) {
-          setTyping((t) => t.filter((x) => x !== e.m.profileId));
+          stopTyping(e.m.profileId);
           if (document.hidden) { unread.current++; setTitle(); blip(); }
         }
       } else if (e.t === "typing") {
-        if (e.profileId !== me.id) setTyping((t) => (e.on ? [...new Set([...t, e.profileId])] : t.filter((x) => x !== e.profileId)));
+        if (e.profileId === me.id) return;
+        if (!e.on) return stopTyping(e.profileId);
+        setTyping((t) => [...new Set([...t, e.profileId])]);
+        clearTimeout(typingTimers.current.get(e.profileId)); // a lost "stopped typing" can't leave it stuck
+        typingTimers.current.set(e.profileId, setTimeout(() => stopTyping(e.profileId), 8000));
       } else if (e.t === "presence") setOnline(e.online);
       else if (e.t === "read") setReads((r) => ({ ...r, [e.profileId]: e.upTo }));
     };
-    sock.current = connectSocket(me.id, { onEvent, onStatus: setStatus, onReconnect: () => void catchUp().catch(() => {}) });
+    sock.current = connectSocket(me.id, {
+      onEvent, onStatus: setStatus,
+      onOpen: () => { typingTimers.current.forEach(clearTimeout); typingTimers.current.clear(); setTyping([]); void sync(); },
+    });
+    void sync(); // history even if the socket can't connect yet
     const onVis = () => { if (!document.hidden) { unread.current = 0; setTitle(); } };
     document.addEventListener("visibilitychange", onVis);
     setTitle();
-    return () => { alive = false; sock.current?.close(); document.removeEventListener("visibilitychange", onVis); };
-  }, [me.id, merge, catchUp]);
+    const timers = typingTimers.current;
+    return () => { sock.current?.close(); timers.forEach(clearTimeout); document.removeEventListener("visibilitychange", onVis); };
+  }, [me.id, merge, sync]);
 
   const loadOlder = useCallback(async () => {
     if (loadingOlder || !hasMore || !messages.length) return;

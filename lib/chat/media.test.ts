@@ -3,9 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pickMime, computePeaks, fitWithin } from "./media.ts";
 
-test("pickMime prefers webm/opus, falls back to mp4 for Safari, empty when nothing fits", () => {
-  assert.equal(pickMime(() => true), "audio/webm;codecs=opus");
-  assert.equal(pickMime((t) => t.startsWith("audio/mp4")), "audio/mp4");
+test("pickMime prefers AAC/MP4 (plays everywhere), then webm/opus, then plain mp4; empty when nothing fits", () => {
+  assert.equal(pickMime(() => true), "audio/mp4;codecs=mp4a.40.2");
+  assert.equal(pickMime((t) => !t.includes("mp4a")), "audio/webm;codecs=opus");
+  assert.equal(pickMime((t) => t.startsWith("audio/mp4")), "audio/mp4;codecs=mp4a.40.2");
+  assert.equal(pickMime((t) => t === "audio/mp4"), "audio/mp4");
   assert.equal(pickMime((t) => t.startsWith("audio/ogg")), "audio/ogg;codecs=opus");
   assert.equal(pickMime(() => false), "");
 });

@@ -50,3 +50,9 @@ test("loadConfig requires password and a long secret", () => {
   assert.equal(c.port, 8787);
   assert.equal(c.cookieDomain, undefined);
 });
+
+test("sessions expire after 30 days on the server, not just in the cookie", () => {
+  const day = 86400000, now = Date.now();
+  assert.equal(verifySession(signSession(SECRET, now - 29 * day), SECRET), true);
+  assert.equal(verifySession(signSession(SECRET, now - 31 * day), SECRET), false);
+});

@@ -7,7 +7,7 @@ const SPEEDS = [1, 1.5, 2];
 
 export default function VoicePlayer({ src, duration, peaks }: { src: string; duration: number; peaks: number[] }) {
   const audio = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false), [pos, setPos] = useState(0), [speed, setSpeed] = useState(0);
+  const [playing, setPlaying] = useState(false), [pos, setPos] = useState(0), [speed, setSpeed] = useState(0), [broken, setBroken] = useState(false);
   const bars = peaks.length ? peaks : new Array(48).fill(0.3);
 
   useEffect(() => {
@@ -17,11 +17,16 @@ export default function VoicePlayer({ src, duration, peaks }: { src: string; dur
     const onPlay = () => { if (current && current !== a) current.pause(); current = a; setPlaying(true); raf = requestAnimationFrame(tick); };
     const onPause = () => { setPlaying(false); cancelAnimationFrame(raf); };
     const onEnd = () => { onPause(); setPos(0); a.currentTime = 0; };
-    a.addEventListener("play", onPlay); a.addEventListener("pause", onPause); a.addEventListener("ended", onEnd);
-    return () => { cancelAnimationFrame(raf); a.removeEventListener("play", onPlay); a.removeEventListener("pause", onPause); a.removeEventListener("ended", onEnd); };
+    const onErr = () => { onPause(); setBroken(true); };
+    a.addEventListener("play", onPlay); a.addEventListener("pause", onPause); a.addEventListener("ended", onEnd); a.addEventListener("error", onErr);
+    return () => { cancelAnimationFrame(raf); a.removeEventListener("play", onPlay); a.removeEventListener("pause", onPause); a.removeEventListener("ended", onEnd); a.removeEventListener("error", onErr); };
   }, [duration]);
 
-  const toggle = () => { const a = audio.current!; if (a.paused) void a.play().catch(() => {}); else a.pause(); };
+  const toggle = () => {
+    const a = audio.current!;
+    if (!a.paused) return a.pause();
+    a.play().catch((e: DOMException) => { if (e.name === "NotSupportedError") setBroken(true); });
+  };
   const seek = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.type === "pointermove" && e.buttons !== 1) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -43,6 +48,7 @@ export default function VoicePlayer({ src, duration, peaks }: { src: string; dur
       <span className="ch-vtime">{fmtDur(playing || pos ? pos * duration : duration)}</span>
       <button className="ch-speed" onClick={cycle} aria-label="Playback speed">{SPEEDS[speed]}×</button>
       <audio ref={audio} src={src} preload="metadata" />
+      {broken && <span className="ch-vbroken" role="alert">can&apos;t play this voice note on this device</span>}
     </div>
   );
 }

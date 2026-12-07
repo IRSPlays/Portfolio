@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "assets": "node scripts/optimize-assets.mjs",
-    "test:chat": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test lib/chat/media.test.ts"
+    "test:chat": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test lib/chat/media.test.ts lib/chat/sync.test.ts"
   },
   "dependencies": {
     "gsap": "^3.15.1",
