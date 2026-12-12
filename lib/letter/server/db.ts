@@ -14,8 +14,10 @@ export async function neonSql(url: string): Promise<Sql> {
   return { query: async (text, params) => (await sql.query(text, params as unknown[])) as never[] };
 }
 
-let cached: Promise<Sql> | null = null;
+// One engine per process. Next bundles each route separately, so a module-level cache would give every route its own
+// PGlite over the same folder, and they would not see each other's writes.
+const g = globalThis as { __letterSql?: Promise<Sql> };
 export function getSql(env: Record<string, string | undefined>): Promise<Sql> {
-  if (!cached) cached = env.DATABASE_URL ? neonSql(env.DATABASE_URL) : pgliteSql(`${env.LETTER_DATA_DIR || ".letter-data"}/db`);
-  return cached;
+  if (!g.__letterSql) g.__letterSql = env.DATABASE_URL ? neonSql(env.DATABASE_URL) : pgliteSql(`${env.LETTER_DATA_DIR || ".letter-data"}/db`);
+  return g.__letterSql;
 }

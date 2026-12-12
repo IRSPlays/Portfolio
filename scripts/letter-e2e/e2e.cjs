@@ -95,6 +95,63 @@ step("seal an open-when letter", async (p) => {
   await card(p, `When ${R}`).filter({ hasText: "opens when you have a bad day" }).waitFor({ timeout: 5000 });
 });
 
+async function toShelf(p) {
+  await p.goto(BASE + "/letter");
+  await p.getByRole("heading", { name: /Letters/ }).waitFor();
+}
+
+step("break an open-when seal, a day passes, open, read, P.S.", async (p) => {
+  await toShelf(p);
+  await newLetter(p, `Break ${R}`, `the words inside ${R}`);
+  await p.getByRole("button", { name: /Sign & seal/ }).click();
+  await p.getByRole("button", { name: /open when/ }).click();
+  await p.locator(".lt-when").fill("the tests pass");
+  await holdSeal(p);
+  await p.locator(".lt-toast.on", { hasText: "when you need it" }).waitFor({ timeout: 10000 });
+  await card(p, `Break ${R}`).locator("button").first().click();
+  await p.locator(".lt-break").waitFor();
+  await p.locator(".lt-break input").fill("  THE tests   pass ");
+  const h = p.getByRole("button", { name: /hold to break/i });
+  const b = await h.boundingBox();
+  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.waitForTimeout(1600); await p.mouse.up();
+  await p.locator(".lt-toast.on", { hasText: "seal broken" }).waitFor({ timeout: 8000 });
+  await card(p, `Break ${R}`).filter({ hasText: /unlocks/i }).waitFor({ timeout: 5000 });
+  const j = await api(p, `/letters`);
+  expect(j.letters.find((x) => x.title === `Break ${R}`).state === "waiting", "not waiting after break");
+
+  setClock(25 * 3600e3);
+  await toShelf(p);
+  await card(p, `Break ${R}`).filter({ hasText: /ready to open/i }).waitFor({ timeout: 5000 });
+  await card(p, `Break ${R}`).locator("button").first().click();
+  await p.locator(".lt-open-screen").waitFor();
+  await p.getByRole("button", { name: /open the letter/i }).click();
+  await p.locator(".lt-read-screen").filter({ hasText: `the words inside ${R}` }).waitFor({ timeout: 15000 });
+
+  await p.locator(".lt-ps-input").fill(`P.S. from later ${R}`);
+  await p.getByRole("button", { name: /add P\.S\./i }).click();
+  await p.locator(".lt-ps", { hasText: `P.S. from later ${R}` }).waitFor();
+  await p.reload();
+  await p.locator(".lt-ps", { hasText: `P.S. from later ${R}` }).waitFor({ timeout: 10000 });
+  expect((await p.locator(".lt-read-screen").innerText()).includes(`the words inside ${R}`), "body missing after reload");
+  setClock(0);
+});
+
+step("a sealed letter's photo is refused by URL", async (p) => {
+  setClock(0);
+  await toShelf(p);
+  await newLetter(p, `Photo ${R}`, "with a picture");
+  await p.setInputFiles("input[type=file]", require("node:path").join(__dirname, "../../public/wallpaper/assets/sit.webp"));
+  await p.locator(".lt-print img").waitFor();
+  const src = await p.locator(".lt-print img").getAttribute("src");
+  expect((await p.request.get(BASE + src)).status() === 200, "draft photo should load");
+  await p.getByRole("button", { name: /Sign & seal/ }).click();
+  await p.getByRole("button", { name: "in 1 year" }).click();
+  await holdSeal(p);
+  await p.locator(".lt-toast.on", { hasText: "see you in 1 year" }).waitFor({ timeout: 10000 });
+  const st = (await p.request.get(BASE + src)).status();
+  expect(st === 403, `sealed photo returned ${st}`);
+});
+
 (async () => {
   setClock(0);
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader"] });
