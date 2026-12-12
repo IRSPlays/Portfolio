@@ -21,7 +21,7 @@ async function signIn(p) {
 }
 async function newLetter(p, title, body) {
   await p.getByRole("button", { name: /write (a new|your first) letter/ }).click();
-  await p.locator(".lt-title").waitFor();
+  await p.locator(".lt-sheet.in .ProseMirror[contenteditable=true]").waitFor();
   await p.locator(".lt-title").fill(title);
   await p.locator(".lt-body .ProseMirror").click();
   await p.keyboard.type(body);
@@ -57,12 +57,14 @@ step("local copy survives a reload while offline", async (p) => {
   await p.getByRole("button", { name: /letters/ }).first().click();
 });
 
-async function holdSeal(p) {
-  const h = p.getByRole("button", { name: /hold to seal/i });
+async function hold(p, name) {
+  const h = p.getByRole("button", { name });
+  await h.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
   const b = await h.boundingBox();
   await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await p.mouse.down(); await p.waitForTimeout(1600); await p.mouse.up();
 }
+const holdSeal = (p) => hold(p, /hold to seal/i);
 const card = (p, title) => p.locator(".lt-slot", { hasText: title });
 
 step("seal a dated letter: in 1 year", async (p) => {
@@ -111,9 +113,7 @@ step("break an open-when seal, a day passes, open, read, P.S.", async (p) => {
   await card(p, `Break ${R}`).locator("button").first().click();
   await p.locator(".lt-break").waitFor();
   await p.locator(".lt-break input").fill("  THE tests   pass ");
-  const h = p.getByRole("button", { name: /hold to break/i });
-  const b = await h.boundingBox();
-  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.waitForTimeout(1600); await p.mouse.up();
+  await hold(p, /hold to break/i);
   await p.locator(".lt-toast.on", { hasText: "seal broken" }).waitFor({ timeout: 8000 });
   await card(p, `Break ${R}`).filter({ hasText: /unlocks/i }).waitFor({ timeout: 5000 });
   const j = await api(p, `/letters`);
@@ -155,7 +155,8 @@ step("a sealed letter's photo is refused by URL", async (p) => {
 (async () => {
   setClock(0);
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader"] });
-  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const { devices } = require("playwright");
+  const ctx = await b.newContext(process.env.DEVICE === "iphone" ? devices["iPhone 15"] : { viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
@@ -164,7 +165,7 @@ step("a sealed letter's photo is refused by URL", async (p) => {
   for (const s of steps) {
     if (ONLY && !ONLY.some((o) => s.name.includes(o))) continue;
     try { await s.fn(p); console.log(`ok   ${s.name}`); }
-    catch (e) { fails++; console.log(`FAIL ${s.name}\n     ${e.message.split("\n")[0]}`); await p.screenshot({ path: `/tmp/letter-fail-${steps.indexOf(s)}.png` }); await p.goto(BASE + "/letter").catch(() => {}); }
+    catch (e) { fails++; console.log(`FAIL ${s.name}\n     ${e.message.split("\n")[0]}`); await p.screenshot({ path: `/tmp/letter-fail-${process.env.DEVICE || "desk"}-${steps.indexOf(s)}.png` }); await p.goto(BASE + "/letter").catch(() => {}); }
   }
   if (errors.length) { console.log("page errors:", errors); fails++; }
   setClock(0);

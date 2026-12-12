@@ -76,7 +76,7 @@ export default function LetterApp() {
       text: `unlocks ${formatTime(l.revealAt!)}`, sub: "you broke the seal. it opens a day later.",
       action: { label: "cancel, keep it sealed", run: async () => { await cancelBreak(l.id); say({ text: "kept sealed." }); void refresh(); } },
     }, 6000);
-    if (l.openWhen) return setBreaking(l);
+    if (l.openWhen) { say(null); return setBreaking(l); } // a toast would sit on top of the modal and catch the hold
     say({ text: `sealed until ${formatDate(l.revealAt!, l.revealTz ?? undefined)}`, sub: "no peeking" });
   };
 
