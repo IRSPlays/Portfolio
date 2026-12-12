@@ -12,7 +12,9 @@ Only Haziq uses it. It holds many letters over many years.
 - **Never indexed by Google** (see "Staying out of search").
 - Write letters of any length, with photos placed among the text, captions in handwriting.
 - Drafts autosave; a letter can be worked on over days before sealing.
-- **Sign & seal** step: choose the reveal date, sign, press the wax seal; the letter folds into an envelope and joins the shelf.
+- **Sign & seal** step: choose the reveal date (or an "open when…" condition), sign, press the wax seal; the letter folds into an envelope and joins the shelf.
+- **"Open when…" letters** for moments that have no date (see below).
+- **Download backup:** one button that downloads every letter and photo, still encrypted, as a single file Haziq can keep anywhere.
 - **Real time lock:** once sealed, the server will not return the letter's body or photos before the reveal date, to anyone, password or not. Sealed content is encrypted at rest.
 - A shelf of all letters: drafts, sealed (with live countdown), ready to open, opened.
 - Opening day: a cinematic unsealing (sky shifts, seal cracks, paper unfolds, text and photos arrive line by line). Afterwards it reads as a normal letter.
@@ -23,6 +25,7 @@ Only Haziq uses it. It holds many letters over many years.
 
 - Sharing letters with anyone else; multiple users.
 - Email or push reminders on reveal day (possible later).
+- Automatic off-site backups (the manual download covers v1).
 - Editing or unsealing a letter early from the UI.
 - Audio / video attachments.
 - Exporting to PDF.
@@ -64,16 +67,33 @@ Defence in depth, all of it:
 
 - Env: `LETTER_KEY` (32 random bytes, base64). AES-256-GCM.
 - On seal, the server encrypts the body (and photo captions) with `LETTER_KEY` and stores ciphertext only. Photos are encrypted before they go to Blob, stored under random names, and served only through an authenticated route that decrypts them.
-- Every read of a sealed letter's body or photos checks `now >= reveal_at` **on the server's clock**. Before that it returns metadata only (title, written date, sealed date, reveal date, word count, photo count).
+- Every read of a sealed letter's body or photos checks `now >= reveal_at` **on the server's clock**. For an "open when…" letter, `reveal_at` is empty until a break is requested (below). Before that it returns metadata only (title, written date, sealed date, reveal date, word count, photo count).
 - Drafts are also encrypted at rest; they are readable/editable freely by the signed-in owner.
 - Sealing is one-way. No API exists to edit, unseal or move the reveal date earlier. (Haziq, with database access, could still do anything; that's acceptable and stated plainly.)
 - Losing `LETTER_KEY` loses every letter: the setup steps tell Haziq to keep a copy somewhere safe (password manager).
+
+### "Open when…" letters (decided with Haziq)
+
+For moments that can't be dated ("open when you get married", "open on a bad day"):
+
+- At sealing, instead of a date Haziq writes the condition; it's printed on the envelope and stored in plain text like the title.
+- To open: hold the seal to break it, then type the condition text to confirm (case- and whitespace-insensitive match).
+- The server records `break_requested_at` and sets `reveal_at = break_requested_at + 24 hours`. Until then it behaves like any sealed letter. Haziq can cancel during the wait (clears both fields).
+- Shelf shows "opens when you get married"; while waiting, "unlocks tomorrow, 9:41 pm" with a countdown.
+
+### Time zone (decided with Haziq)
+
+A dated letter opens at local midnight of the chosen date **in the time zone of the device used to seal it**. The client sends the computed instant plus the IANA zone name; both are stored, and the seal screen shows the zone ("opens 12 Dec 2031, 00:00 Singapore time").
+
+### Backup
+
+`GET /letter/api/backup` (signed in) streams one JSON file: all letter rows (ciphertext as base64, metadata in plain text) and every photo's encrypted bytes (base64). Nothing is decrypted, so the file is safe to store anywhere; restoring needs `LETTER_KEY`. A restore script is left to a later version, but the format is documented in the code.
 
 ### Data
 
 Postgres tables (builder may adjust names):
 
-- `letters` — id (uuid), title (plain text; shown on the shelf even while sealed), status (`draft` | `sealed`), body_enc, created_at, updated_at, sealed_at, reveal_at, opened_at (first time it was opened), signature (name as signed), meta (word count, photo count, cover tint).
+- `letters` — id (uuid), title (plain text; shown on the shelf even while sealed), status (`draft` | `sealed`), body_enc, created_at, updated_at, sealed_at, reveal_at, reveal_tz, open_when (condition text, nullable), break_requested_at, opened_at (first time it was opened), signature (name as signed), meta (word count, photo count, cover tint).
 - `photos` — id, letter_id, blob_key, width, height, created_at. Bytes encrypted in Blob.
 - `postscripts` — id, letter_id, body_enc, created_at. Only allowed once the letter is opened.
 - `attempts` — ip, at (for the rate limit).
@@ -101,7 +121,7 @@ All screens sit on the site's `SkyShader` sky, which reacts to state (calmer and
    - Autosave every few seconds with a quiet status ("saved · 2s ago"), offline-safe (keeps a local copy until the server confirms).
    - "Sign & seal" button at the bottom of the sheet.
 4. **Sign & seal.** The sheet scrolls to its end.
-   - Reveal date: presets (1 year, 5 years, 10 years, on my birthday) plus a date picker. Opens at local midnight of that date.
+   - Reveal: presets (1 year, 5 years, 10 years), a date picker, or "open when…" with a free-text condition. Dated letters open at local midnight (see Time zone).
    - Signature: "with love," then Haziq's name written in Gochi Hand with a stroke-draw animation (typed, rendered as handwriting).
    - A plain-words confirmation: "Once sealed, you can't read or change this until 12 Dec 2031."
    - Press-and-hold the wax seal: wax drips and stamps with the Cypher mark, the sheet folds in thirds, slides into the envelope, the flap closes, and the envelope drifts up into its place on the shelf.
