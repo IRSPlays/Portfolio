@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 // drifting fbm clouds and twinkling stars. Pauses when off screen.
 const FRAG = `
 precision highp float;
-uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform float uScroll;
+uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform float uScroll; uniform float uWarm; uniform float uLift;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y); }
@@ -15,12 +15,12 @@ void main(){
   vec2 p = uv; p.x *= uRes.x / uRes.y;
   float t = uTime * 0.025;
   vec2 m = (uMouse - .5) * .06;
-  float h = uv.y + uScroll * .25;
+  float h = uv.y + uScroll * .25 + uLift;
   vec3 ink = vec3(.043,.078,.125), deep=vec3(.09,.16,.32), lav=vec3(.47,.50,.80), pink=vec3(.95,.60,.66), gold=vec3(1.,.82,.55);
   vec3 col = mix(pink, lav, smoothstep(.0,.35,h));
   col = mix(col, deep, smoothstep(.3,.72,h));
   col = mix(col, ink, smoothstep(.62,1.,h));
-  col = mix(col, gold, (1.-smoothstep(0.,.16,h))*.35);
+  col = mix(col, gold, (1.-smoothstep(0.,.16+uWarm*.25,h))*(.35+uWarm*.35));
   float c1 = fbm(p*vec2(1.6,3.2) + vec2(t*1.2, 0.) + m*2.);
   float c2 = fbm(p*vec2(3.,5.5) + vec2(-t*.8, t*.2) + m*4. + 7.);
   float band = smoothstep(.75,.05,h);
@@ -39,8 +39,13 @@ void main(){
 }`;
 const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
 
-export default function SkyShader({ className = "" }: { className?: string }) {
+// /letter sets the mood per screen: `warm` (0..1) adds golden light at the horizon, `lift` raises the night (positive = darker sky).
+// Both default to 0, which is the site's usual sky.
+export default function SkyShader({ className = "", warm = 0, lift = 0 }: { className?: string; warm?: number; lift?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const warmRef = useRef(warm), liftRef = useRef(lift);
+  const redraw = useRef<() => void>(() => {});
+  useEffect(() => { warmRef.current = warm; liftRef.current = lift; redraw.current(); }, [warm, lift]);
 
   useEffect(() => {
     const c = ref.current!;
@@ -61,6 +66,8 @@ export default function SkyShader({ className = "" }: { className?: string }) {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const uRes = gl.getUniformLocation(prog, "uRes"), uTime = gl.getUniformLocation(prog, "uTime");
     const uMouse = gl.getUniformLocation(prog, "uMouse"), uScroll = gl.getUniformLocation(prog, "uScroll");
+    const uWarm = gl.getUniformLocation(prog, "uWarm"), uLift = gl.getUniformLocation(prog, "uLift");
+    let w = warmRef.current, lf = liftRef.current;
 
     const dpr = 0.5; // soft clouds: render at half resolution, the browser upscales smoothly
     const resize = () => { c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr; gl.viewport(0, 0, c.width, c.height); };
@@ -81,6 +88,9 @@ export default function SkyShader({ className = "" }: { className?: string }) {
       if (now - last < 33) { raf = requestAnimationFrame(frame); return; } // ~30fps is plenty for drifting clouds
       last = now;
       mx += (tx - mx) * .04; my += (ty - my) * .04;
+      w = reduced ? warmRef.current : w + (warmRef.current - w) * .02;
+      lf = reduced ? liftRef.current : lf + (liftRef.current - lf) * .02;
+      gl!.uniform1f(uWarm, w); gl!.uniform1f(uLift, lf);
       gl!.uniform2f(uRes, c.width, c.height);
       gl!.uniform1f(uTime, reduced ? 20 : (now - start) / 1000);
       gl!.uniform2f(uMouse, mx, my);
@@ -89,6 +99,7 @@ export default function SkyShader({ className = "" }: { className?: string }) {
       if (!reduced) raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
+    redraw.current = () => { if (reduced && !raf) raf = requestAnimationFrame(frame); };
     return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); window.removeEventListener("pointermove", move); };
   }, []);
 
