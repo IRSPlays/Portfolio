@@ -64,3 +64,8 @@ export function docStats(d: Doc): { words: number; photos: number; photoIds: str
   words += buf.split(/\s+/).filter(Boolean).length;
   return { words, photos: photoIds.length, photoIds };
 }
+
+// Drops photo nodes whose id isn't in `allowed` (a letter may only show its own photos).
+export function keepPhotos(d: Doc, allowed: Set<string>): Doc {
+  return { type: "doc", content: d.content.filter((n) => n.type !== "photo" || allowed.has(n.attrs!.photoId as string)) };
+}

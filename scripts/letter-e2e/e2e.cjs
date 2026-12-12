@@ -152,6 +152,73 @@ step("a sealed letter's photo is refused by URL", async (p) => {
   expect(st === 403, `sealed photo returned ${st}`);
 });
 
+step("browser Back into the seal screen doesn't lose the last words", async (p) => {
+  await toShelf(p);
+  await newLetter(p, `Back ${R}`, "one two");
+  await p.getByRole("button", { name: /Sign & seal/ }).click();
+  await p.locator(".lt-seal-screen").waitFor();
+  await p.getByRole("button", { name: /keep writing/ }).click();
+  await p.locator(".lt-sheet.in .ProseMirror[contenteditable=true]").waitFor();
+  await p.locator(".lt-body .ProseMirror").click(); await p.keyboard.press("End");
+  await p.keyboard.type(" three four five");
+  await p.goBack();
+  await p.locator(".lt-seal-screen").waitFor();
+  await p.getByRole("button", { name: /open when/ }).click();
+  await p.locator(".lt-when").fill("back test");
+  await holdSeal(p);
+  await p.locator(".lt-toast.on", { hasText: "when you need it" }).waitFor({ timeout: 10000 });
+  const l = (await api(p, "/letters")).letters.find((x) => x.title === `Back ${R}`);
+  expect(l.state === "sealed" && l.words === 5, `sealed with ${l.words} words`);
+});
+
+step("an untitled letter sealed in Singapore opens at Singapore midnight", async (p) => {
+  const ctx = await p.context().browser().newContext({ timezoneId: "Asia/Singapore", viewport: { width: 1440, height: 900 } });
+  const q = await ctx.newPage();
+  try {
+    await signIn(q);
+    await q.getByRole("button", { name: /write (a new|your first) letter/ }).click();
+    await q.locator(".lt-sheet.in .ProseMirror[contenteditable=true]").waitFor();
+    await q.locator(".lt-body .ProseMirror").click(); await q.keyboard.type(`tz ${R}`);
+    const id = idFromUrl(q);
+    await q.getByRole("button", { name: /Sign & seal/ }).click();
+    await q.getByRole("button", { name: "in 1 year" }).click();
+    await holdSeal(q);
+    await q.locator(".lt-toast.on", { hasText: "see you in 1 year" }).waitFor({ timeout: 10000 });
+    const l = (await api(q, "/letters")).letters.find((x) => x.id === id);
+    const h = new Date(l.revealAt).getUTCHours();
+    expect(l.revealTz === "Asia/Singapore" && h === 16, `revealTz ${l.revealTz}, ${new Date(l.revealAt).toISOString()}`);
+  } finally { await ctx.close(); }
+});
+
+step("a stale copy on this device never overwrites newer writing", async (p) => {
+  await toShelf(p);
+  await newLetter(p, `Stale ${R}`, `newer words ${R}`);
+  await p.waitForFunction(() => /saved/.test(document.querySelector(".lt-status")?.textContent || "") && !/saving/.test(document.querySelector(".lt-status")?.textContent || ""));
+  await p.waitForTimeout(2000);
+  const id = idFromUrl(p);
+  await p.evaluate(([id, R]) => {
+    const doc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: `stale words ${R}` }] }] };
+    localStorage.setItem(`letter:draft:${id}`, JSON.stringify({ title: `Stale ${R}`, doc, dirty: true, base: 1, at: Date.now() - 86400e3 }));
+  }, [id, R]);
+  await p.reload();
+  await p.locator(".lt-sheet.in .ProseMirror[contenteditable=true]").waitFor();
+  await p.locator(".lt-conflict").waitFor({ timeout: 5000 });
+  expect((await p.locator(".lt-body").innerText()).includes(`newer words ${R}`), "editor shows the stale copy");
+  await p.waitForTimeout(2500);
+  const j = await api(p, `/letters/${id}`);
+  expect(JSON.stringify(j.doc).includes(`newer words ${R}`), "server copy was overwritten");
+  await p.getByRole("button", { name: /keep the newer version/ }).click();
+});
+
+step("a draft can be discarded", async (p) => {
+  await toShelf(p);
+  await newLetter(p, `Discard ${R}`, "never mind");
+  await p.getByRole("button", { name: /^discard$/ }).click();
+  await p.getByRole("button", { name: /tap again to discard/ }).click();
+  await p.getByRole("heading", { name: /Letters/ }).waitFor();
+  expect(!(await api(p, "/letters")).letters.some((x) => x.title === `Discard ${R}`), "draft still there");
+});
+
 (async () => {
   setClock(0);
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader"] });

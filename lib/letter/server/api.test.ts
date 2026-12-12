@@ -174,12 +174,73 @@ test("upload rejects bad type and >4MB", async () => {
   assert.equal((await upload(c, id, new Uint8Array(4 * 1024 * 1024 + 1))).status, 413);
 });
 
-test("save drops unreferenced photos", async () => {
+const photoDoc = (...ids: string[]) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "pic" }] }, ...ids.map((photoId) => ({ type: "photo", attrs: { photoId } }))] });
+const photoStatus = async (c: string, id: string) => (await api.getPhoto(req("GET", `${U}/x`, undefined, authed(c)), { id })).status;
+
+test("a photo removed then restored by undo still loads", async () => {
   const c = await login();
   const id = await newDraft(c);
   const { photo } = await (await upload(c, id)).json();
-  await api.save(req("PUT", `${U}/x`, { title: "p", doc: { type: "doc", content: [{ type: "paragraph" }] } }, authed(c)), { id });
-  assert.equal((await api.getPhoto(req("GET", `${U}/x`, undefined, authed(c)), { id: photo.id })).status, 404);
+  await api.save(req("PUT", `${U}/x`, { title: "p", doc: photoDoc(photo.id) }, authed(c)), { id });
+  await api.save(req("PUT", `${U}/x`, { title: "p", doc: photoDoc() }, authed(c)), { id });
+  await api.save(req("PUT", `${U}/x`, { title: "p", doc: photoDoc(photo.id) }, authed(c)), { id });
+  assert.equal(await photoStatus(c, photo.id), 200);
+});
+
+test("sealing drops photos the sealed doc doesn't use", async () => {
+  const c = await login();
+  const id = await newDraft(c);
+  const used = (await (await upload(c, id)).json()).photo, unused = (await (await upload(c, id)).json()).photo;
+  await api.save(req("PUT", `${U}/x`, { title: "p", doc: photoDoc(used.id) }, authed(c)), { id });
+  assert.equal((await seal(c, id, { openWhen: "now", signature: "me" })).status, 200);
+  clock += 1; // waiting for the break isn't needed to see the row is gone
+  assert.equal(await photoStatus(c, unused.id), 404);
+  assert.equal(await photoStatus(c, used.id), 403);
+});
+
+test("a letter can't reference another letter's photo", async () => {
+  const c = await login();
+  const a = await newDraft(c), b = await newDraft(c);
+  const { photo } = await (await upload(c, a)).json();
+  await api.save(req("PUT", `${U}/x`, { title: "b", doc: photoDoc(photo.id) }, authed(c)), { id: b });
+  const doc = (await get(c, b)).doc;
+  assert.ok(!JSON.stringify(doc).includes(photo.id), "foreign photo kept in doc");
+  assert.equal((await api.remove(req("DELETE", `${U}/x`, undefined, authed(c)), { id: b })).status, 204);
+  assert.equal(await photoStatus(c, photo.id), 200);
+});
+
+test("backup streams instead of buffering every photo", async () => {
+  const c = await login();
+  const id = await newDraft(c);
+  await upload(c, id); await upload(c, id);
+  const r = await api.backup(req("GET", `${U}/backup`, undefined, authed(c)));
+  assert.equal(r.headers.get("content-length"), null);
+  const reader = r.body!.getReader(); let chunks = 0, text = "";
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks++; text += new TextDecoder().decode(value); }
+  assert.ok(chunks > 2, `only ${chunks} chunk(s)`);
+  const j = JSON.parse(text);
+  assert.ok(j.photos.length >= 2 && j.photos.every((p: { data: string }) => typeof p.data === "string" && p.data.length > 0));
+});
+
+test("parallel wrong passwords can't beat the limit", async () => {
+  const ip = freshIp();
+  const rs = await Promise.all(Array.from({ length: 12 }, () => api.login(req("POST", `${U}/auth`, { password: "nope" }, { "x-forwarded-for": ip }))));
+  const tried = rs.filter((r) => r.status === 401).length;
+  assert.ok(tried <= 5, `${tried} guesses got through`);
+});
+
+test("addresses in one IPv6 /64 share a limit", async () => {
+  for (let i = 1; i <= 5; i++) await api.login(req("POST", `${U}/auth`, { password: "nope" }, { "x-forwarded-for": `2001:db8:aa:bb::${i}` }));
+  const r = await api.login(req("POST", `${U}/auth`, { password: PW }, { "x-forwarded-for": "2001:db8:aa:bb:ffff::9" }));
+  assert.equal(r.status, 429);
+});
+
+test("too many failures from everywhere closes the gate for an hour", async () => {
+  clock += 2 * 3600e3;
+  for (let i = 0; i < 50; i++) await api.login(req("POST", `${U}/auth`, { password: "nope" }, { "x-forwarded-for": `172.16.${Math.floor(i / 200)}.${i}` }));
+  assert.equal((await api.login(req("POST", `${U}/auth`, { password: PW }, { "x-forwarded-for": freshIp() }))).status, 429);
+  clock += 3600e3 + 1;
+  assert.equal((await api.login(req("POST", `${U}/auth`, { password: PW }, { "x-forwarded-for": freshIp() }))).status, 204);
 });
 
 test("PUT rejects >2MB", async () => {

@@ -85,6 +85,8 @@ export function createStore(sql: Sql) {
     async listPostscripts(letterId: string) { return (await sql.query("SELECT * FROM postscripts WHERE letter_id=$1 ORDER BY created_at", [letterId])).map(ps); },
     async countAttempts(ip: string, since: number) { return Number((await sql.query("SELECT count(*) AS c FROM attempts WHERE ip=$1 AND at >= $2", [ip, since]))[0].c); },
     async addAttempt(ip: string, now: number) { await sql.query("INSERT INTO attempts (ip, at) VALUES ($1,$2)", [ip, now]); },
+    async countAllAttempts(since: number) { return Number((await sql.query("SELECT count(*) AS c FROM attempts WHERE at >= $1", [since]))[0].c); },
+    async pruneAttempts(before: number) { await sql.query("DELETE FROM attempts WHERE at < $1", [before]); },
     async clearAttempts(ip: string) { await sql.query("DELETE FROM attempts WHERE ip=$1", [ip]); },
     async dumpAll() {
       return {

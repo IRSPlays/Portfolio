@@ -5,7 +5,7 @@ import type { Blobs } from "./blobs.ts";
 import { encrypt, decrypt } from "./crypto.ts";
 import { signSession, verifySession, checkPassword, sessionCookie, clearCookie, readCookie, COOKIE } from "./session.ts";
 import { lockState, isReadable, conditionMatches, type LockState } from "./timelock.ts";
-import { sanitizeDoc, docStats, emptyDoc, type Doc } from "../doc.ts";
+import { sanitizeDoc, docStats, emptyDoc, keepPhotos, type Doc } from "../doc.ts";
 
 export type Deps = { store: Store; blobs: Blobs; key: Buffer; password: string; secret: string; secure: boolean; now: () => number };
 type Params = { id?: string };
@@ -20,7 +20,7 @@ export type Postscript = { id: string; text: string; createdAt: number };
 
 const NO_STORE = { "cache-control": "private, no-store" };
 const LIMIT_DOC = 2 * 1024 * 1024, LIMIT_PHOTO = 4 * 1024 * 1024;
-const WINDOW = 15 * 60 * 1000, MAX_TRIES = 5;
+const WINDOW = 15 * 60 * 1000, MAX_TRIES = 5, GLOBAL_WINDOW = 3600 * 1000, GLOBAL_MAX = 50;
 const TYPES = new Set(["image/webp", "image/jpeg", "image/png", "image/gif"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,6 +28,16 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...NO_STORE, ...extra } });
 const fail = (status: number, error: string) => json({ error }, status);
 const empty = (status: number, extra: Record<string, string> = {}) => new Response(null, { status, headers: { ...NO_STORE, ...extra } });
+
+// Rate-limit key: the client address, with IPv6 cut to its /64 (one connection usually owns the whole /64).
+export function clientKey(forwarded: string | null): string {
+  const ip = (forwarded || "local").split(",")[0].trim().toLowerCase();
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.split("::");
+  const h = head ? head.split(":") : [], t = ip.includes("::") && tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : h;
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
 
 async function body(req: Request, limit: number): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; res: Response }> {
   const text = await req.text();
@@ -61,12 +71,15 @@ export function createApi(d: Deps) {
   });
 
   const login: Handler = async (req) => {
-    const ip = (req.headers.get("x-forwarded-for") || "local").split(",")[0].trim();
+    const ip = clientKey(req.headers.get("x-forwarded-for"));
     const now = d.now();
-    if ((await store.countAttempts(ip, now - WINDOW)) >= MAX_TRIES) return fail(429, "slow down");
+    if ((await store.countAllAttempts(now - GLOBAL_WINDOW)) >= GLOBAL_MAX) return fail(429, "slow down");
+    // Record the try before counting, so a burst of parallel requests can't all slip under the limit.
+    await store.addAttempt(ip, now);
+    if ((await store.countAttempts(ip, now - WINDOW)) > MAX_TRIES) return fail(429, "slow down");
     const b = await body(req, 10_000);
     const password = b.ok && typeof b.data.password === "string" ? b.data.password : "";
-    if (!checkPassword(password, d.password)) { await store.addAttempt(ip, now); return fail(401, "wrong"); }
+    if (!checkPassword(password, d.password)) { await store.pruneAttempts(now - GLOBAL_WINDOW); return fail(401, "wrong"); }
     await store.clearAttempts(ip);
     return empty(204, { "set-cookie": sessionCookie(signSession(d.secret, now), d.secure) });
   };
@@ -90,13 +103,12 @@ export function createApi(d: Deps) {
     if (!b.ok) return b.res;
     if (l.status !== "draft") return fail(409, "sealed");
     const title = typeof b.data.title === "string" ? b.data.title.slice(0, 140) : "";
-    const doc = sanitizeDoc(b.data.doc);
+    // Photos aren't deleted while drafting (undo can bring one back); unused ones go when the letter is sealed.
+    const own = new Set((await store.listPhotos(l.id)).map((p) => p.id));
+    const doc = keepPhotos(sanitizeDoc(b.data.doc), own);
     const stats = docStats(doc);
     const u = await store.updateDraft(l.id, { title, bodyEnc: sealDoc(doc), words: stats.words, photos: stats.photos, now: d.now() });
     if (!u) return fail(409, "sealed");
-    const keep = new Set(stats.photoIds);
-    const gone = (await store.listPhotos(l.id)).filter((p) => !keep.has(p.id)).map((p) => p.id);
-    await blobs.del(await store.deletePhotos(gone));
     return json({ letter: meta(u) });
   });
 
@@ -122,7 +134,11 @@ export function createApi(d: Deps) {
       revealTz: dated ? (typeof revealTz === "string" ? revealTz.slice(0, 64) : "UTC") : null,
       openWhen: when ? (openWhen as string).trim().slice(0, 120) : null,
     });
-    return s ? json({ letter: meta(s) }) : fail(409, "already sealed");
+    if (!s) return fail(409, "already sealed");
+    const keep = new Set(docStats(readDoc(s)).photoIds);
+    const unused = (await store.listPhotos(s.id)).filter((p) => !keep.has(p.id)).map((p) => p.id);
+    await blobs.del(await store.deletePhotos(unused)).catch(() => {});
+    return json({ letter: meta(s) });
   });
 
   const breakSeal = withLetter(async (req, l) => {
@@ -190,16 +206,30 @@ export function createApi(d: Deps) {
     return new Response(new Uint8Array(plain.subarray(nl + 1)), { headers: { "content-type": type, ...NO_STORE } });
   });
 
+  // Streamed, one photo at a time, so it stays under serverless response limits however many photos there are.
   const backup = authed(async () => {
     const dump = await store.dumpAll();
-    const photos = await Promise.all(dump.photos.map(async (r) => ({ ...r, data: (await blobs.get(r.blob_key as string)).toString("base64") })));
     const day = new Date(d.now()).toISOString().slice(0, 10);
-    const out = {
+    const head = JSON.stringify({
       version: 1, exportedAt: d.now(),
       note: "Bodies, postscripts and photo data are AES-256-GCM boxes (iv 12 | tag 16 | ciphertext), base64. Decrypt with LETTER_KEY.",
-      letters: dump.letters, photos, postscripts: dump.postscripts,
-    };
-    return json(out, 200, { "content-disposition": `attachment; filename="letters-backup-${day}.json"` });
+      letters: dump.letters, postscripts: dump.postscripts,
+    });
+    const enc = new TextEncoder();
+    let i = -1;
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(c) {
+        if (i === -1) { c.enqueue(enc.encode(head.slice(0, -1) + ',"photos":[')); i = 0; return; }
+        if (i < dump.photos.length) {
+          const r = dump.photos[i];
+          const data = (await blobs.get(r.blob_key as string)).toString("base64");
+          c.enqueue(enc.encode((i ? "," : "") + JSON.stringify({ ...r, data })));
+          i++; return;
+        }
+        c.enqueue(enc.encode("]}")); c.close();
+      },
+    });
+    return new Response(stream, { headers: { "content-type": "application/json", ...NO_STORE, "content-disposition": `attachment; filename="letters-backup-${day}.json"` } });
   });
 
   return { login, logout, list, create, get, save, remove, seal, breakSeal, cancelBreak, open, addPs, uploadPhoto, getPhoto, backup };

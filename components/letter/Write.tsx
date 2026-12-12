@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import { letterExtensions } from "./editor/extensions";
-import { useAutosave, readLocal, type SaveStatus } from "./useAutosave";
-import { getLetter, uploadPhoto, LetterApiError, type LetterMeta } from "@/lib/letter/client";
+import { useAutosave, readLocal, clearLocal, type SaveStatus } from "./useAutosave";
+import { chooseDraft, type Local } from "@/lib/letter/draft";
+import { getLetter, uploadPhoto, deleteLetter, LetterApiError, type LetterMeta } from "@/lib/letter/client";
 import { compressImage } from "@/lib/chat/media";
 import { emptyDoc, docStats, sanitizeDoc, type Doc } from "@/lib/letter/doc";
 import { formatDate, formatTime } from "@/lib/letter/time";
@@ -26,6 +27,8 @@ export default function Write({ id, onBack, onSeal, onSignedOut }: Props) {
   const [stats, setStats] = useState({ words: 0, photos: 0 });
   const [uploading, setUploading] = useState(0);
   const [note, setNote] = useState("");
+  const [conflict, setConflict] = useState<Local | null>(null);
+  const [discarding, setDiscarding] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const auto = useAutosave(id);
   const titleRef = useRef("");
@@ -100,14 +103,16 @@ export default function Write({ id, onBack, onSeal, onSignedOut }: Props) {
       setMeta(letter);
       if (letter.state !== "draft") { onBack(); return; }
       const local = readLocal(id);
-      const useLocal = !!local?.dirty;
+      const pick = chooseDraft(local, letter.updatedAt);
+      const useLocal = pick === "local";
+      if (pick === "conflict") setConflict(local);
       const t = useLocal ? local!.title : letter.title;
       const d = sanitizeDoc(useLocal ? local!.doc : doc ?? emptyDoc());
       titleRef.current = t; setTitle(t);
       editor.commands.setContent(d, { emitUpdate: false });
       editor.setEditable(true);
       const st = docStats(d); setStats({ words: st.words, photos: st.photos });
-      auto.prime({ title: t, doc: d }, useLocal);
+      auto.prime({ title: t, doc: d }, letter.updatedAt, useLocal);
       if (!t) setTimeout(() => document.querySelector<HTMLInputElement>(".lt-title")?.focus(), 400);
     }).catch((e) => {
       if (gone) return;
@@ -117,7 +122,7 @@ export default function Write({ id, onBack, onSeal, onSignedOut }: Props) {
         titleRef.current = local.title; setTitle(local.title);
         editor.commands.setContent(sanitizeDoc(local.doc), { emitUpdate: false });
         editor.setEditable(true);
-        auto.prime({ title: local.title, doc: local.doc }, local.dirty);
+        auto.prime({ title: local.title, doc: local.doc }, local.base ?? 0, local.dirty);
         setMeta({ id } as LetterMeta);
       } else setFailed(e instanceof LetterApiError && e.status === 404 ? "this letter doesn't exist" : "couldn't load this letter");
     });
@@ -128,6 +133,19 @@ export default function Write({ id, onBack, onSeal, onSignedOut }: Props) {
   useEffect(() => { if (auto.status === "signedout") onSignedOut(); }, [auto.status, onSignedOut]);
 
   const leave = async () => { await auto.flush(); onBack(); };
+  // This device had words that never reached the server, but the letter was changed elsewhere since.
+  const restoreLocal = () => {
+    if (!conflict || !editor) return;
+    titleRef.current = conflict.title; setTitle(conflict.title);
+    editor.commands.setContent(sanitizeDoc(conflict.doc), { emitUpdate: false });
+    setConflict(null); push();
+  };
+  const dropLocal = () => { clearLocal(id); setConflict(null); };
+  const discard = async () => {
+    if (!discarding) { setDiscarding(true); setTimeout(() => setDiscarding(false), 4000); return; }
+    try { await deleteLetter(id); clearLocal(id); onBack(); }
+    catch { setDiscarding(false); setNote("couldn't discard it right now"); setTimeout(() => setNote(""), 4000); }
+  };
   const seal = async () => {
     if (uploading) { setNote("wait for the photos to finish"); return; }
     if (!stats.words && !stats.photos) { setNote("write something first"); setTimeout(() => setNote(""), 3000); return; }
@@ -142,9 +160,18 @@ export default function Write({ id, onBack, onSeal, onSignedOut }: Props) {
   return (
     <section className="lt-screen lt-write">
       <div className="lt-topbar">
-        <button className="lt-ghost" onClick={leave}>← letters</button>
+        <span className="lt-topbar-l">
+          <button className="lt-ghost" onClick={leave}>← letters</button>
+          <button className={`lt-ghost lt-discard${discarding ? " armed" : ""}`} onClick={discard}>{discarding ? "tap again to discard" : "discard"}</button>
+        </span>
         <span className={`lt-status lt-mono s-${auto.status}`}><i />{statusText(auto.status, auto.savedAt, now)}</span>
       </div>
+      {conflict && (
+        <div className="lt-conflict" role="alert">
+          <p>This device has words from {formatTime(conflict.at || Date.now())} that never reached your letters, and the letter was changed somewhere else since. Showing the newer version.</p>
+          <span><button onClick={restoreLocal}>use this device&apos;s words</button><button onClick={dropLocal}>keep the newer version</button></span>
+        </div>
+      )}
       <div className="lt-desk">
         <article className={`lt-sheet${meta ? " in" : ""}`} ref={sheetRef}>
           <div className="lt-sheet-meta"><span className="lt-mono">draft · {stats.words.toLocaleString()} {stats.words === 1 ? "word" : "words"}</span><span className="lt-date">{formatDate(now)}</span></div>

@@ -14,7 +14,7 @@ under `/letter` sends `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, no
 
    | Name | Value |
    | --- | --- |
-   | `LETTER_PASSWORD` | the password you'll type at the gate |
+   | `LETTER_PASSWORD` | the password you'll type at the gate — make it long (a passphrase); the gate allows 5 tries per 15 min per network and 50 wrong tries an hour overall |
    | `LETTER_SESSION_SECRET` | output of the command below |
    | `LETTER_KEY` | output of the command below (run it again; use a different value) |
 

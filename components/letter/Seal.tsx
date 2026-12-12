@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { getLetter, sealLetter, LetterApiError, type LetterMeta, type SealBody } from "@/lib/letter/client";
+import { getLetter, sealLetter, saveLetter, LetterApiError, type LetterMeta, type SealBody } from "@/lib/letter/client";
 import { addYears, revealInstant, formatDate, zoneCity, localZone } from "@/lib/letter/time";
-import { clearLocal } from "./useAutosave";
+import { clearLocal, readLocal } from "./useAutosave";
 import Envelope from "./Envelope";
 import { CypherC, reducedMotion } from "./bits";
 
@@ -29,7 +29,10 @@ export default function Seal({ id, skew, onBack, onSealed }: Props) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState("");
-  const tz = useRef("UTC");
+  // Read once, on the client: the reveal is midnight in this device's zone. (A ref filled in an effect could still
+  // be "UTC" when the hold finishes, since nothing re-renders.)
+  const [zone] = useState(localZone);
+  const tz = { current: zone };
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (f: () => void, ms: number) => { timers.current.push(setTimeout(f, ms)); };
   const ringRef = useRef<SVGCircleElement>(null);
@@ -37,7 +40,6 @@ export default function Seal({ id, skew, onBack, onSealed }: Props) {
   const whenRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    tz.current = localZone();
     try { const s = localStorage.getItem(SIG_KEY); if (s) setName(s); } catch {}
     getLetter(id).then(({ letter }) => { if (letter.state !== "draft") onBack(); else setTitle(letter.title); }).catch(() => {});
     const t = timers.current;
@@ -78,6 +80,12 @@ export default function Seal({ id, skew, onBack, onSealed }: Props) {
     setBusy(true);
     const signature = name.trim().slice(0, 60);
     try { localStorage.setItem(SIG_KEY, signature); } catch {}
+    // Words still only on this device (e.g. the browser Back button skipped Write's save) go up before the seal.
+    const local = readLocal(id);
+    if (local?.dirty) {
+      try { await saveLetter(id, { title: local.title, doc: local.doc }); }
+      catch { setBusy(false); setRing(0); setError("your last words haven't reached the server yet. go back and let them save first."); return; }
+    }
     const body: SealBody = mode.k === "when" ? { openWhen: condition, signature } : { revealAt: revealAt!, revealTz: tz.current, signature };
     try {
       const { letter } = await sealLetter(id, body);
