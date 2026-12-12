@@ -13,3 +13,4 @@ art-source/
 
 # chat server config template (the real .env stays ignored)
 !chat-server/.env.example
+.letter-data
