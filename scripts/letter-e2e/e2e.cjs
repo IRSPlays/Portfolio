@@ -57,6 +57,44 @@ step("local copy survives a reload while offline", async (p) => {
   await p.getByRole("button", { name: /letters/ }).first().click();
 });
 
+async function holdSeal(p) {
+  const h = p.getByRole("button", { name: /hold to seal/i });
+  const b = await h.boundingBox();
+  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await p.mouse.down(); await p.waitForTimeout(1600); await p.mouse.up();
+}
+const card = (p, title) => p.locator(".lt-slot", { hasText: title });
+
+step("seal a dated letter: in 1 year", async (p) => {
+  await newLetter(p, `Year ${R}`, "see you next year");
+  await p.getByRole("button", { name: /Sign & seal/ }).click();
+  await p.locator(".lt-seal-screen").waitFor();
+  await p.getByRole("button", { name: "in 1 year" }).click();
+  expect(/opens at midnight/i.test(await p.locator(".lt-datebig").innerText()), "date line missing");
+  expect(/Not even with the password/.test(await p.locator(".lt-warn").innerText()), "warning copy missing");
+  await holdSeal(p);
+  await p.getByRole("heading", { name: /Letters/ }).waitFor({ timeout: 10000 });
+  await p.locator(".lt-toast.on", { hasText: "sealed. see you in 1 year." }).waitFor();
+  await card(p, `Year ${R}`).filter({ hasText: /opens in/ }).waitFor({ timeout: 5000 });
+  const t = await card(p, `Year ${R}`).innerText();
+  expect(/opens in (1y 0d|364d)/i.test(t), `countdown wrong: ${t.replace(/\n/g, " / ")}`);
+  const j = await api(p, "/letters");
+  const l = j.letters.find((x) => x.title === `Year ${R}`);
+  expect(l.state === "sealed" && l.revealTz && l.signature, `bad sealed row ${JSON.stringify(l)}`);
+});
+
+step("seal an open-when letter", async (p) => {
+  await newLetter(p, `When ${R}`, "for a bad day");
+  await p.getByRole("button", { name: /Sign & seal/ }).click();
+  await p.getByRole("button", { name: /open when/ }).click();
+  await p.locator(".lt-when").fill("you have a bad day");
+  expect(/opens when you have a bad day/.test(await p.locator(".lt-datebig").innerText()), "open-when line missing");
+  expect(/break the seal/.test(await p.locator(".lt-warn").innerText()), "open-when warning missing");
+  await holdSeal(p);
+  await p.locator(".lt-toast.on", { hasText: "it'll be here when you need it" }).waitFor({ timeout: 10000 });
+  await card(p, `When ${R}`).filter({ hasText: "opens when you have a bad day" }).waitFor({ timeout: 5000 });
+});
+
 (async () => {
   setClock(0);
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader"] });
