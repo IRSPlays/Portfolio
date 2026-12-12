@@ -25,7 +25,7 @@ before(async () => {
 const U = "http://x/letter/api";
 function req(method: string, url: string, body?: unknown, headers: Record<string, string> = {}) {
   const init: RequestInit = { method, headers: { ...headers } };
-  if (body instanceof Uint8Array) init.body = body;
+  if (body instanceof Uint8Array) init.body = body as Uint8Array<ArrayBuffer>;
   else if (body !== undefined) { init.body = JSON.stringify(body); (init.headers as Record<string, string>)["content-type"] = "application/json"; }
   return new Request(url, init);
 }

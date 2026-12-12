@@ -3,6 +3,7 @@ export interface Sql { query<T = any>(text: string, params?: unknown[]): Promise
 
 export async function pgliteSql(dir?: string): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
+  if (dir) (await import("node:fs")).mkdirSync(dir, { recursive: true });
   const db = dir ? new PGlite(dir) : new PGlite();
   return { query: async (text, params) => (await db.query(text, params as unknown[])).rows as never[] };
 }

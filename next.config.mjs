@@ -12,5 +12,13 @@ const nextConfig = {
   outputFileTracingRoot: root,
   // PGlite (local letter storage) ships WASM; keep it out of the server bundle
   serverExternalPackages: ["@electric-sql/pglite"],
+  // /letter is private: tell every crawler to forget it, and never leak its URL in a Referer.
+  async headers() {
+    const h = [
+      { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noimageindex" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+    ];
+    return [{ source: "/letter", headers: h }, { source: "/letter/:path*", headers: h }];
+  },
 };
 export default nextConfig;
