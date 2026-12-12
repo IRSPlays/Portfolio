@@ -10,5 +10,7 @@ const nextConfig = {
   // a lockfile in a parent folder can confuse root detection; pin it to this project
   turbopack: { root },
   outputFileTracingRoot: root,
+  // PGlite (local letter storage) ships WASM; keep it out of the server bundle
+  serverExternalPackages: ["@electric-sql/pglite"],
 };
 export default nextConfig;
