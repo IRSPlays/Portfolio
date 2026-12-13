@@ -8,7 +8,7 @@ under `/letter` sends `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, no
 
 1. **Database.** In the Vercel project, open *Storage*, add **Neon Postgres** from the Marketplace and connect it to
    this project. That sets `DATABASE_URL`. The tables are created on first use.
-2. **Photos.** In *Storage*, create a **Blob** store and connect it. That sets `BLOB_READ_WRITE_TOKEN`.
+2. **Photos.** In *Storage*, create a **Blob** store and connect it. That sets `BLOB_READ_WRITE_TOKEN` (older stores) or `BLOB_STORE_ID` (newer ones, which sign in with Vercel's own token).
    Photos are encrypted before upload and are only served back through the signed-in API.
 3. **Secrets.** In *Settings → Environment Variables* (Production, and Preview if you want it there), add:
 

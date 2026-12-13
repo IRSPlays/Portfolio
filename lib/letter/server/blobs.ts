@@ -5,19 +5,20 @@ import path from "node:path";
 export type Blobs = { put(key: string, data: Buffer): Promise<string>; get(ref: string): Promise<Buffer>; del(refs: string[]): Promise<void> };
 
 export function createBlobs(env: Record<string, string | undefined>): Blobs {
-  if (env.BLOB_READ_WRITE_TOKEN) {
-    const token = env.BLOB_READ_WRITE_TOKEN;
+  // Newer Blob stores sign in with BLOB_STORE_ID + Vercel's OIDC token (the SDK reads both itself); older ones use a token.
+  if (env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID) {
+    const auth = env.BLOB_READ_WRITE_TOKEN ? { token: env.BLOB_READ_WRITE_TOKEN } : {};
     return {
       async put(key, data) {
         const { put } = await import("@vercel/blob");
-        return (await put(`letter/${key}`, data, { access: "public", addRandomSuffix: true, contentType: "application/octet-stream", token })).url;
+        return (await put(`letter/${key}`, data, { access: "public", addRandomSuffix: true, contentType: "application/octet-stream", ...auth })).url;
       },
       async get(ref) {
         const r = await fetch(ref, { cache: "no-store" });
         if (!r.ok) throw new Error(`blob ${r.status}`);
         return Buffer.from(await r.arrayBuffer());
       },
-      async del(refs) { if (refs.length) { const { del } = await import("@vercel/blob"); await del(refs, { token }); } },
+      async del(refs) { if (refs.length) { const { del } = await import("@vercel/blob"); await del(refs, auth); } },
     };
   }
   const dir = path.resolve(env.LETTER_DATA_DIR || ".letter-data", "photos");
