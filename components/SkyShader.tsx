@@ -17,10 +17,18 @@ void main(){
   vec2 m = (uMouse - .5) * .06;
   float h = uv.y + uScroll * .25 + uLift;
   vec3 ink = vec3(.043,.078,.125), deep=vec3(.09,.16,.32), lav=vec3(.47,.50,.80), pink=vec3(.95,.60,.66), gold=vec3(1.,.82,.55);
-  vec3 col = mix(pink, lav, smoothstep(.0,.35,h));
-  col = mix(col, deep, smoothstep(.3,.72,h));
-  col = mix(col, ink, smoothstep(.62,1.,h));
-  col = mix(col, gold, (1.-smoothstep(0.,.16+uWarm*.25,h))*(.35+uWarm*.35));
+  // Non-linear gradient: the bands follow a domed horizon, drift on a slow noise warp, and bloom around a low glow.
+  float dx = uv.x - .5;
+  float g = h + .14*dx*dx;
+  g += (fbm(vec2(p.x*.9 + t*.7, h*1.8 - t*.25)) - .5) * .16;
+  vec2 gp = (uv - vec2(.64 + m.x, -.06)) * vec2(uRes.x/uRes.y, 1.7);
+  float glow = exp(-length(gp) * 2.6);
+  g -= glow * .18;
+  vec3 col = mix(pink, lav, smoothstep(.0,.38,g));
+  col = mix(col, deep, smoothstep(.28,.74,g));
+  col = mix(col, ink, smoothstep(.6,1.04,g));
+  col = mix(col, gold, (1.-smoothstep(0.,.16+uWarm*.25,g))*(.35+uWarm*.35));
+  col += vec3(1.,.66,.62) * glow * (.16 + uWarm*.2);
   float c1 = fbm(p*vec2(1.6,3.2) + vec2(t*1.2, 0.) + m*2.);
   float c2 = fbm(p*vec2(3.,5.5) + vec2(-t*.8, t*.2) + m*4. + 7.);
   float band = smoothstep(.75,.05,h);
