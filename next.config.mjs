@@ -18,7 +18,13 @@ const nextConfig = {
       { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noimageindex" },
       { key: "Referrer-Policy", value: "no-referrer" },
     ];
-    return [{ source: "/letter", headers: h }, { source: "/letter/:path*", headers: h }];
+    // Site art keeps its file names when it changes, so cache for a day and refresh quietly in the background after that,
+    // instead of re-checking every image on every visit.
+    const art = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+    return [
+      { source: "/letter", headers: h }, { source: "/letter/:path*", headers: h },
+      { source: "/art/:path*", headers: art }, { source: "/brand/:path*", headers: art }, { source: "/wallpaper/:dir(assets|previews|mockups)/:path*", headers: art },
+    ];
   },
 };
 export default nextConfig;

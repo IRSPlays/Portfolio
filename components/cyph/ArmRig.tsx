@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { blip } from "@/lib/bus";
+import { watchVisible } from "@/lib/visible";
 
 // A 2D schematic of the VectorM arm. Drag the joint sliders, or let the "alive" layer breathe.
 const J = [
@@ -16,13 +17,18 @@ export default function ArmRig() {
   const [q, setQ] = useState([0, -20, 45, -25, 0, 40]);
   const [alive, setAlive] = useState(true);
   const [t, setT] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
 
+  // breathe only while on screen: each frame is a React render
   useEffect(() => {
     if (!alive) return;
     let raf = 0;
     const tick = (now: number) => { setT(now / 1000); raf = requestAnimationFrame(tick); };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const stop = watchVisible(root.current!, (v) => {
+      if (v && !raf) raf = requestAnimationFrame(tick);
+      if (!v && raf) { cancelAnimationFrame(raf); raf = 0; }
+    });
+    return () => { stop(); cancelAnimationFrame(raf); };
   }, [alive]);
 
   const breathe = alive ? [Math.sin(t * 0.6) * 6, Math.sin(t * 0.9) * 4, Math.sin(t * 0.9 + 1) * 5, Math.sin(t * 1.3) * 6, 0, 0] : [0, 0, 0, 0, 0, 0];
@@ -41,7 +47,7 @@ export default function ArmRig() {
   const sx = 1 - Math.abs(a[0]) / 200;
 
   return (
-    <div className="arm">
+    <div className="arm" ref={root}>
       <svg viewBox="0 0 420 340" className="arm__svg" aria-label="VectorM arm schematic">
         <defs><pattern id="ag" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(31,168,232,.12)" /></pattern></defs>
         <rect width="420" height="340" fill="url(#ag)" />

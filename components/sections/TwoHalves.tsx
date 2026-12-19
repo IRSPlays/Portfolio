@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Reveal, { SplitReveal } from "../Reveal";
 import { setMood } from "@/lib/bus";
+import { watchVisible } from "@/lib/visible";
 
 // Drag the core-ring handle: left reveals the human, right reveals the fox.
 export default function TwoHalves() {
@@ -15,11 +16,16 @@ export default function TwoHalves() {
     let raf = 0;
     const start = performance.now();
     const tick = (t: number) => {
-      if (!touched.current) setPos(50 + Math.sin((t - start) / 1400) * 9);
+      raf = 0;
+      if (touched.current) return; // grabbed: the sway is over for good
+      setPos(50 + Math.sin((t - start) / 1400) * 9);
       raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const stop = watchVisible(stage.current!, (v) => {
+      if (v && !raf && !touched.current) raf = requestAnimationFrame(tick);
+      if (!v && raf) { cancelAnimationFrame(raf); raf = 0; }
+    });
+    return () => { stop(); cancelAnimationFrame(raf); };
   }, []);
 
   useEffect(() => {
@@ -27,6 +33,15 @@ export default function TwoHalves() {
     if (side === "human") setMood({ mood: "smirk", say: "That's Haziq. He does the paperwork.", ttl: 1800 });
     if (side === "fox") setMood({ mood: "happy", say: "And that's me. I do the vibes.", ttl: 1800 });
   }, [side]);
+
+  // the heading never changes; keep it out of the sway's per-frame re-render
+  const head = useMemo(() => (
+    <div className="halves__head">
+      <Reveal><span className="eyebrow">01 — two halves</span></Reveal>
+      <SplitReveal className="h-chapter" text="One builder." />
+      <SplitReveal className="h-chapter h-chapter--serif" text="Two tails." />
+    </div>
+  ), []);
 
   const drag = (e: React.PointerEvent) => {
     touched.current = true;
@@ -46,11 +61,7 @@ export default function TwoHalves() {
   return (
     <section className="section halves" id="halves">
       <div className="wrap">
-        <div className="halves__head">
-          <Reveal><span className="eyebrow">01 — two halves</span></Reveal>
-          <SplitReveal className="h-chapter" text="One builder." />
-          <SplitReveal className="h-chapter h-chapter--serif" text="Two tails." />
-        </div>
+        {head}
 
         <div className={`halves__stage side-${side}`} ref={stage} onPointerDown={drag} data-cursor="drag"
           role="slider" aria-label="Human or fox" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pos)} tabIndex={0}

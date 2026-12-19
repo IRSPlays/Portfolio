@@ -36,8 +36,11 @@ export default function Cursor() {
       rx += (x - rx) * 0.18; ry += (y - ry) * 0.18;
       if (ring.current) ring.current.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
       if (dot.current) dot.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      raf = requestAnimationFrame(tick);
+      // sleep once the ring has caught up; the next pointer move wakes it
+      raf = Math.abs(x - rx) + Math.abs(y - ry) > 0.1 ? requestAnimationFrame(tick) : 0;
     };
+    const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    window.addEventListener("pointermove", wake, { passive: true });
     raf = requestAnimationFrame(tick);
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerdown", down);
@@ -46,6 +49,7 @@ export default function Cursor() {
     document.addEventListener("pointerenter", enter);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", wake);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerdown", down);
       window.removeEventListener("pointerup", up);

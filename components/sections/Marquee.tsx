@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { watchVisible } from "@/lib/visible";
 
 // Two crossing tape bands. They run faster (and reverse) with your scroll velocity.
 const A = ["FAILING WITH HONOUR", "PAIN FIRST, REST LATER", "BUILT ON THE EDGE", "ONE CONSUMER GPU", "SAVH CO-DESIGNED", "RESIDENT FOX"];
@@ -8,18 +9,25 @@ const B = ["CORTEX", "CYPH", "AETHER", "COPARTNER", "VECTORM", "NRPC", "ECHO", "
 function Band({ items, dir, className }: { items: string[]; dir: 1 | -1; className: string }) {
   const track = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const el = track.current!;
     let x = 0, v = 0, last = scrollY, raf = 0;
+    // width measured on resize only: reading scrollWidth every frame forced a layout per frame
+    let w = el.scrollWidth / 2 || 1;
+    const ro = new ResizeObserver(() => { w = el.scrollWidth / 2 || 1; });
+    ro.observe(el);
     const tick = () => {
       const dy = scrollY - last; last = scrollY;
       v += (dy * 0.25 - v) * 0.1;
       x -= (0.6 + Math.abs(v)) * dir * (v < -0.5 ? -1 : 1);
-      const w = (track.current?.scrollWidth ?? 2) / 2;
       if (x <= -w) x += w; if (x > 0) x -= w;
-      if (track.current) track.current.style.transform = `translate3d(${x}px,0,0)`;
+      el.style.transform = `translate3d(${x}px,0,0)`;
       raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const stop = watchVisible(el.parentElement!, (vis) => {
+      if (vis && !raf) { last = scrollY; raf = requestAnimationFrame(tick); }
+      if (!vis && raf) { cancelAnimationFrame(raf); raf = 0; }
+    });
+    return () => { stop(); ro.disconnect(); cancelAnimationFrame(raf); };
   }, [dir]);
   const row = [...items, ...items];
   return (
