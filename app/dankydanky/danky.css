@@ -1,0 +1,110 @@
+/* The walk: everything sits on top of the scene, scoped so the rest of the site is untouched. */
+.danky, .danky-page { --ink: #fdfcf8; --navy: #0b2036; --blue: #2f6be0; --paper: #f6f3ea; font: 500 16px/1.5 var(--font-outfit), system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+.danky *, .danky-page * { box-sizing: border-box; min-width: 0; }
+:is(.danky, .danky-page) :is(button, input, textarea, p, h1, h2, ol, ul, figure, blockquote) { margin: 0; }
+:is(.danky, .danky-page) :is(button, input, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
+:is(.danky, .danky-page) .hand { font: 24px/1.42 var(--font-hand), cursive; overflow-wrap: anywhere; white-space: pre-wrap; }
+:is(.danky, .danky-page) [hidden] { display: none !important; }
+:is(.danky, .danky-page) :focus-visible { outline: 3px solid #69aef5; outline-offset: 3px; }
+:is(.danky, .danky-page) button:disabled { opacity: .5; cursor: default; }
+
+:root:has(.danky) { scrollbar-gutter: auto; background: #071422; }
+.danky { position: fixed; inset: 0; overflow: hidden; background: #071422; color: var(--ink); color-scheme: dark; }
+.danky .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.danky .scene:active { cursor: grabbing; }
+.danky button { cursor: pointer; border: 0; min-height: 44px; padding: 0 20px; border-radius: 12px; background: #fdfcf8; color: var(--navy); font-weight: 600; transition: transform .25s cubic-bezier(.2, 1.6, .4, 1), background .2s; }
+.danky button:hover { background: #fff; }
+.danky button:active { transform: scale(.95); }
+.danky .main, .danky .main:hover { background: var(--blue); color: #fff; }
+.danky .quiet { background: rgba(7, 24, 42, .55); color: var(--ink); }
+.danky .quiet:hover { background: rgba(7, 24, 42, .75); }
+.danky .skip { position: absolute; left: 16px; top: -80px; z-index: 9; padding: 12px 18px; border-radius: 12px; background: #fdfcf8; color: var(--navy); font-weight: 600; }
+.danky .skip:focus { top: 16px; }
+.danky .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.danky [data-in] { opacity: 0; visibility: hidden; transition: opacity .7s, visibility .7s; }
+.danky [data-in].on { opacity: 1; visibility: visible; }
+.danky .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.danky .low { position: absolute; left: 16px; right: 16px; bottom: max(24px, 5vh, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 12px; text-align: center; text-shadow: 0 1px 14px rgba(0, 16, 34, .55); }
+.danky .low button { text-shadow: none; }
+.danky .big { font-size: clamp(20px, 2.8vw, 30px); text-wrap: balance; }
+.danky #gate label { font-size: clamp(20px, 2.4vw, 26px); text-wrap: balance; }
+.danky #gate .row { flex-wrap: nowrap; gap: 8px; width: min(360px, 100%); }
+.danky #pw { flex: 1; height: 52px; border: 0; border-radius: 12px; background: rgba(253, 252, 248, .94); color: var(--navy); padding: 0 18px; font-size: 18px; font-weight: 600; }
+.danky #go { height: 52px; }
+.danky #msg, .danky #wmsg, .danky #kept { min-height: 24px; text-wrap: balance; }
+.danky #hud { position: absolute; left: 20px; top: 16px; opacity: 0; transition: opacity 1s; text-shadow: 0 1px 16px rgba(0, 16, 34, .45); pointer-events: none; }
+.danky #hud.on { opacity: 1; }
+.danky #km { font-size: clamp(34px, 5vw, 54px); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.danky #hint { pointer-events: none; font-size: 18px; }
+.danky #snd { position: absolute; right: 16px; top: 16px; }
+.danky #blow { touch-action: none; user-select: none; -webkit-user-select: none; min-height: 52px; padding: 0 28px; }
+.danky .paper { position: absolute; right: clamp(16px, 6vw, 96px); top: 50%; width: min(430px, calc(100% - 32px)); max-height: 78vh; overflow: auto; overscroll-behavior: contain; background: var(--paper); color: #1c3c70; color-scheme: light; padding: 34px 34px 26px; border-radius: 3px; transform: translateY(-46%) rotate(-1.2deg); transition: opacity 1s, visibility 1s, transform 1.4s cubic-bezier(.16, 1, .3, 1); box-shadow: 0 24px 60px rgba(0, 10, 26, .45); }
+.danky .paper.on { transform: translateY(-50%) rotate(-1.2deg); }
+.danky .paper:focus { outline: none; }
+.danky #ltext { margin-bottom: 22px; }
+.danky #write { display: grid; gap: 12px; }
+.danky #write .row { justify-content: start; }
+.danky #wtext { width: 100%; height: min(260px, 32vh); resize: none; border: 0; padding: 0; color: #1c3c70; background: repeating-linear-gradient(transparent 0 33px, rgba(28, 60, 112, .2) 33px 34px) local; line-height: 34px; }
+.danky #wtext:focus-visible { outline-offset: 6px; }
+.danky .plain { background: none; }
+.danky .plain:hover { background: rgba(28, 60, 112, .08); }
+.danky #viewer { position: absolute; left: 12px; right: 12px; bottom: max(18px, 3vh, env(safe-area-inset-bottom)); display: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; text-shadow: 0 1px 12px rgba(0, 16, 34, .6); }
+.danky #viewer.on { display: flex; }
+.danky #viewer button { text-shadow: none; }
+.danky #vcap { width: 100%; text-align: center; margin-bottom: 4px; }
+.danky.viewing :is(#hint, #hud, #keep) { opacity: 0; visibility: hidden; }
+.danky #boot { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; background: #071422; transition: opacity 1.4s, visibility 1.4s; font-size: 18px; text-align: center; padding: 20px; }
+.danky #boot.off { opacity: 0; visibility: hidden; }
+.danky #boot i { width: 180px; height: 4px; border-radius: 4px; background: #1a3450; overflow: hidden; }
+.danky #bar { display: block; height: 100%; background: #9fd0ff; transform: scaleX(.08); transform-origin: left; transition: transform .8s; }
+@media (max-width: 700px) {
+  .danky .paper { right: 16px; left: 16px; width: auto; top: auto; bottom: 16px; max-height: 52dvh; padding: 24px 22px; transform: translateY(20px) rotate(-.6deg); }
+  .danky .paper.on { transform: rotate(-.6deg); }
+  .danky #ltext { font-size: 22px; }
+  .danky .low { bottom: max(36px, env(safe-area-inset-bottom)); }
+  .danky #viewer button, .danky #keep button { padding: 0 14px; }
+}
+
+/* The editor and the simple version: pale morning blue, white prints, his handwriting. */
+:root:has(.danky-page) { background: #eef3f8; color-scheme: light; }
+.danky-page { min-height: 100dvh; background: #eef3f8; color: var(--navy); color-scheme: light; padding: clamp(20px, 4vw, 48px) max(16px, calc(50vw - 620px)) 96px; display: grid; gap: 48px; align-content: start; }
+.danky-page.narrow { max-width: none; padding-inline: max(16px, calc(50vw - 210px)); padding-top: 18vh; gap: 20px; }
+.danky-page h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+.danky-page h2 { font-size: 22px; font-weight: 600; }
+.danky-page h2 small { font-size: 16px; font-weight: 500; color: #4d637c; margin-left: 6px; }
+.danky-page section, .danky-page form { display: grid; gap: 12px; }
+.danky-page section > p, .danky-page .two p { color: #3d5470; max-width: 62ch; }
+.danky-page :is(button, .as-button) { cursor: pointer; display: inline-grid; place-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #d9e4f0; color: var(--navy); font-weight: 600; text-decoration: none; }
+.danky-page :is(button, .as-button):hover:not(:disabled) { background: #cad9ea; }
+.danky-page .main, .danky-page .main:hover:not(:disabled) { background: var(--blue); color: #fff; }
+.danky-page :is(input:not([type=file]), textarea) { border: 1px solid #8ea4bd; border-radius: 10px; background: #fff; padding: 10px 14px; min-height: 46px; }
+.danky-page .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.danky-page .row > input { flex: 1 1 180px; }
+.danky-page header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.danky-page header .saved { margin-right: auto; color: #3d5470; }
+.danky-page blockquote { background: #fff; padding: 20px 24px; border-radius: 3px; display: grid; gap: 8px; max-width: 70ch; color: #1c3c70; }
+.danky-page time { font-size: 15px; color: #4d637c; }
+.danky-page .drop { position: relative; display: grid; gap: 4px; justify-items: center; text-align: center; padding: 36px 20px; border: 2px dashed #7f9cbc; border-radius: 14px; background: #f7fafd; cursor: pointer; }
+.danky-page .drop span { color: #3d5470; max-width: 60ch; }
+.danky-page .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.danky-page .drop:is(.over, :hover) { border-color: var(--blue); background: #e6effc; }
+.danky-page .drop:focus-within { outline: 3px solid #69aef5; outline-offset: 3px; }
+.danky-page .warn:empty { display: none; }
+.danky-page .warn, .danky-page .bad span { color: #a02c1c; }
+.danky-page .jobs { list-style: none; padding: 0; display: grid; gap: 6px; }
+.danky-page .jobs li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: #fff; border-radius: 10px; padding: 8px 14px; min-height: 44px; font-variant-numeric: tabular-nums; }
+.danky-page .prints { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 20px; }
+.danky-page .prints li { background: #fff; border-radius: 4px; padding: 10px; display: grid; gap: 10px; align-content: start; box-shadow: 0 2px 10px rgba(20, 50, 90, .1); transition: opacity .2s; }
+.danky-page .prints .lifted { opacity: .45; }
+.danky-page .prints .pic { cursor: grab; display: grid; gap: 8px; }
+.danky-page .prints img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; background: #dfe8f1; display: block; }
+.danky-page .prints textarea { font-size: 20px; line-height: 1.3; height: 92px; resize: vertical; border-color: #c9d6e4; }
+.danky-page .prints .row button { flex: 1; padding: 0 8px; }
+.danky-page textarea.letter { min-height: 420px; padding: 28px clamp(18px, 4vw, 40px); background: var(--paper); color: #1c3c70; border-color: #d8d2c0; border-radius: 4px; max-width: 760px; width: 100%; resize: vertical; }
+.danky-page p.letter { background: var(--paper); color: #1c3c70; padding: 32px; border-radius: 4px; max-width: 760px; }
+.danky-page .two { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 32px; }
+.danky-page .two > * { display: grid; gap: 10px; align-content: start; }
+.danky-page .flat-prints { columns: 2 340px; column-gap: 24px; }
+.danky-page .flat-prints figure { break-inside: avoid; background: #fff; padding: 12px; margin-bottom: 24px; border-radius: 4px; display: grid; gap: 10px; }
+.danky-page .flat-prints :is(img, video) { width: 100%; height: auto; display: block; }
+@media (prefers-reduced-motion: reduce) { :is(.danky, .danky-page) * { transition-duration: .01s !important; } }

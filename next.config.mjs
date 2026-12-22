@@ -12,7 +12,7 @@ const nextConfig = {
   outputFileTracingRoot: root,
   // PGlite (local letter storage) ships WASM; keep it out of the server bundle
   serverExternalPackages: ["@electric-sql/pglite"],
-  // /letter is private: tell every crawler to forget it, and never leak its URL in a Referer.
+  // /letter and /dankydanky are private: tell every crawler to forget it, and never leak its URL in a Referer.
   async headers() {
     const h = [
       { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noimageindex" },
@@ -23,6 +23,7 @@ const nextConfig = {
     const art = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
     return [
       { source: "/letter", headers: h }, { source: "/letter/:path*", headers: h },
+      { source: "/dankydanky", headers: h }, { source: "/dankydanky/:path*", headers: h }, { source: "/dankydanky/a/:path*", headers: art },
       { source: "/art/:path*", headers: art }, { source: "/brand/:path*", headers: art }, { source: "/wallpaper/:dir(assets|previews|mockups)/:path*", headers: art },
     ];
   },
